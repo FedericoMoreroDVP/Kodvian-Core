@@ -15,19 +15,20 @@ Mitigacion:
 - Agregar policies o checks de permisos para nuevos endpoints sensibles.
 - No confiar en que el frontend oculte botones.
 
-## Migraciones automaticas al startup
+## Migraciones y seed controlados
 
-`Program.cs` aplica migrations pendientes al iniciar.
+Production deja deshabilitados `Database:ApplyMigrationsOnStartup` y
+`Database:SeedOnStartup`. Development los habilita explícitamente.
 
 Riesgo:
 
-- Una migration destructiva puede ejecutarse automaticamente en produccion.
-- Startups concurrentes pueden generar conflictos si se escala a multiples replicas.
+- Un job mal configurado podría ejecutar una migration destructiva sin revisión.
+- El seed de bootstrap podría competir si se habilita en más de una réplica.
 
 Mitigacion:
 
 - Revisar migrations antes del deploy.
-- Considerar pipeline controlado de migrations si el sistema crece.
+- Ejecutar un job único con backup previo, revisión de SQL y verificación de readiness.
 
 ## Storage local en contenedores
 
@@ -54,29 +55,48 @@ Mitigacion:
 
 - Si se aceptan archivos externos no confiables, agregar scanning o procesamiento seguro.
 
-## Healthcheck superficial
+## Healthchecks y readiness
 
-`/healthz` valida disponibilidad del proceso.
-
-Riesgo:
-
-- Puede responder OK aunque PostgreSQL o S3 tengan problemas.
-
-Mitigacion:
-
-- Agregar health checks profundos si produccion lo requiere.
-
-## UsersController incompleto
-
-`GET /api/users` existe, pero actualmente devuelve un resultado vacio.
+`/healthz/live` (y su alias `/healthz`) valida disponibilidad del proceso.
+`/healthz/ready` y `/api/health` comprueban PostgreSQL y el storage configurado.
 
 Riesgo:
 
-- La UI de administracion puede parecer funcional aunque no muestre usuarios reales.
+- El check de S3 requiere permisos suficientes para consultar el bucket.
 
 Mitigacion:
 
-- Implementar listado real antes de depender de administracion de usuarios.
+- Configurar Railway con `/healthz/ready` y probar la respuesta con PostgreSQL/S3 fuera de servicio.
+
+## Concurrencia de escrituras
+
+Tareas, reuniones, proyectos y versiones de documentos exponen `updatedAt` y aceptan
+`expectedUpdatedAt`. EF Core usa `FechaActualizacion` como token de concurrencia; mientras ese
+campo histórico sea nulo se usa `FechaCreacion`, y los conflictos devuelven `409 Conflict`.
+
+Riesgo:
+
+- Clientes antiguos que no envíen el token no reciben detección de conflicto y pueden sobrescribir
+  cambios que ocurrieron antes de iniciar la solicitud.
+
+Mitigacion:
+
+- Actualizar el frontend y cualquier cliente externo para reenviar `updatedAt`.
+- Tratar `409` como una orden de recargar y revisar antes de guardar nuevamente.
+
+## Rate limiting
+
+Las políticas de login e IA están particionadas por IP o usuario, pero sus contadores viven en
+memoria del proceso.
+
+Riesgo:
+
+- Con múltiples réplicas, el límite efectivo se multiplica.
+
+Mitigacion:
+
+- Mantener una sola réplica o aplicar límites equivalentes en gateway/WAF hasta disponer de un
+  limitador distribuido.
 
 ## CORS opcional
 

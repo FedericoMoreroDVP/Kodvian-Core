@@ -60,7 +60,8 @@ public class TaskService : ITaskService
                 EstimatedHours = x.HorasEstimadas,
                 RealHours = x.HorasReales,
                 KanbanOrder = x.OrdenKanban,
-                IsActive = x.Activo
+                IsActive = x.Activo,
+                UpdatedAt = x.FechaActualizacion ?? x.FechaCreacion
             })
             .ToListAsync(cancellationToken);
 
@@ -82,7 +83,8 @@ public class TaskService : ITaskService
                 EstimatedHours = x.EstimatedHours,
                 RealHours = x.RealHours,
                 KanbanOrder = x.KanbanOrder,
-                IsActive = x.IsActive
+                IsActive = x.IsActive,
+                UpdatedAt = x.UpdatedAt
             })
             .ToList();
 
@@ -137,6 +139,7 @@ public class TaskService : ITaskService
             return null;
         }
 
+        ConcurrencyGuard.EnsureExpectedUpdatedAt(request.ExpectedUpdatedAt, task.FechaActualizacion ?? task.FechaCreacion);
         await ValidateReferencesAsync(null, request, cancellationToken, task.DeveloperId);
         ApplyRequest(task, request);
         task.FechaActualizacion = DateTime.UtcNow;
@@ -160,6 +163,7 @@ public class TaskService : ITaskService
             return null;
         }
 
+        ConcurrencyGuard.EnsureExpectedUpdatedAt(request.ExpectedUpdatedAt, task.FechaActualizacion ?? task.FechaCreacion);
         task.Estado = ParseStatus(request.Status);
         task.OrdenKanban = request.KanbanOrder;
         task.FechaActualizacion = DateTime.UtcNow;
@@ -179,13 +183,14 @@ public class TaskService : ITaskService
         return row is null ? null : MapToDetailDto(row);
     }
 
-    public async Task<bool> DeleteAsync(Guid id, CancellationToken cancellationToken = default)
+    public async Task<bool> DeleteAsync(Guid id, CancellationToken cancellationToken = default, DateTime? expectedUpdatedAt = null)
     {
         var task = await _dbContext.Tasks.SingleOrDefaultAsync(x => x.Id == id, cancellationToken);
         if (task is null) return false;
         if (task.Estado != DomainTaskStatus.Cancelada)
             throw new ArgumentException("Solo puedes eliminar tareas canceladas");
 
+        ConcurrencyGuard.EnsureExpectedUpdatedAt(expectedUpdatedAt, task.FechaActualizacion ?? task.FechaCreacion);
         var attachments = await _dbContext.TaskAttachments.Where(x => x.TaskId == id).ToListAsync(cancellationToken);
         foreach (var attachment in attachments)
         {
@@ -219,7 +224,8 @@ public class TaskService : ITaskService
                 Priority = x.Prioridad,
                 DueDate = x.FechaVencimiento,
                 Status = x.Estado,
-                x.OrdenKanban
+                x.OrdenKanban,
+                UpdatedAt = x.FechaActualizacion ?? x.FechaCreacion
             })
             .ToListAsync(cancellationToken);
 
@@ -241,7 +247,8 @@ public class TaskService : ITaskService
                         ResponsibleName = x.ResponsibleName,
                         Priority = x.Priority.ToString(),
                         DueDate = x.DueDate,
-                        KanbanOrder = x.OrdenKanban
+                        KanbanOrder = x.OrdenKanban,
+                        UpdatedAt = x.UpdatedAt
                     })
                     .ToList()
             })
@@ -397,7 +404,7 @@ public class TaskService : ITaskService
             KanbanOrder = x.OrdenKanban,
             IsActive = x.Activo,
             CreatedAt = x.FechaCreacion,
-            UpdatedAt = x.FechaActualizacion
+            UpdatedAt = x.FechaActualizacion ?? x.FechaCreacion
         };
     }
 

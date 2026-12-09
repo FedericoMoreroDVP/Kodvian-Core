@@ -74,6 +74,7 @@ public class MeetingService : IMeetingService
         var meeting = await _dbContext.Meetings.Include(x => x.Participantes).FirstOrDefaultAsync(x => x.Id == id, cancellationToken);
         if (meeting is null) return null;
         if (meeting.Estado == MeetingStatus.Cancelada) throw new ArgumentException("No se puede editar una reunión cancelada");
+        ConcurrencyGuard.EnsureExpectedUpdatedAt(request.ExpectedUpdatedAt, meeting.FechaActualizacion ?? meeting.FechaCreacion);
         await ValidateReferencesAsync(userId, isAdministrator, request, cancellationToken);
         ApplyRequest(meeting, request);
         _dbContext.MeetingParticipants.RemoveRange(meeting.Participantes);
@@ -88,13 +89,19 @@ public class MeetingService : IMeetingService
         return await GetByIdAsync(userId, isAdministrator, id, cancellationToken);
     }
 
-    public async Task<MeetingDto?> CancelAsync(Guid userId, bool isAdministrator, Guid id, CancellationToken cancellationToken = default)
+    public async Task<MeetingDto?> CancelAsync(
+        Guid userId,
+        bool isAdministrator,
+        Guid id,
+        CancellationToken cancellationToken = default,
+        DateTime? expectedUpdatedAt = null)
     {
         if (!await CanManageAsync(userId, isAdministrator, id, cancellationToken)) return null;
 
         var meeting = await _dbContext.Meetings.Include(x => x.Proyecto).FirstOrDefaultAsync(x => x.Id == id, cancellationToken);
         if (meeting is null) return null;
         if (meeting.Proyecto?.Estado == ProjectStatus.Cancelado) throw new ArgumentException("No se pueden modificar reuniones de un proyecto cancelado");
+        ConcurrencyGuard.EnsureExpectedUpdatedAt(expectedUpdatedAt, meeting.FechaActualizacion ?? meeting.FechaCreacion);
         meeting.Estado = MeetingStatus.Cancelada;
         meeting.FechaActualizacion = DateTime.UtcNow;
         await _dbContext.SaveChangesAsync(cancellationToken);
@@ -176,7 +183,8 @@ public class MeetingService : IMeetingService
         Priority = meeting.Prioridad.ToString(), Status = meeting.Estado.ToString(), Link = meeting.Enlace, Location = meeting.Ubicacion,
         CreatedById = meeting.CreadoPorId, CreatedByName = meeting.CreadoPor?.FullName ?? string.Empty,
         Participants = meeting.Participantes.OrderBy(x => x.User!.FullName).Select(x => new MeetingParticipantDto { Id = x.UserId, Name = x.User!.FullName }).ToList(),
-        GoogleSyncStatus = meeting.GoogleSyncStatus, GoogleSyncError = meeting.GoogleSyncError
+        GoogleSyncStatus = meeting.GoogleSyncStatus, GoogleSyncError = meeting.GoogleSyncError,
+        UpdatedAt = meeting.FechaActualizacion ?? meeting.FechaCreacion
     };
 
     private static string? Normalize(string? value) => string.IsNullOrWhiteSpace(value) ? null : value.Trim();

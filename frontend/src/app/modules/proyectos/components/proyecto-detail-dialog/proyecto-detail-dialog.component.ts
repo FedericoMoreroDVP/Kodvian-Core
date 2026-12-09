@@ -58,6 +58,7 @@ export class ProyectoDetailDialogComponent implements OnInit {
       next: data => {
         this.enlaceGuardado = data.googleDriveFolderUrl;
         this.enlaceDrive = this.enlaceGuardado ?? '';
+        if (data.updatedAt) this.proyecto.updatedAt = data.updatedAt;
         this.enlaceCargado = true;
         this.cargandoEnlace = false;
       },
@@ -78,10 +79,11 @@ export class ProyectoDetailDialogComponent implements OnInit {
     this.guardandoEnlace = true;
     this.dialogRef.disableClose = true;
     this.errorEnlace = '';
-    this.proyectosService.guardarEnlaceDrive(this.proyecto.id, link).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+    this.proyectosService.guardarEnlaceDrive(this.proyecto.id, link, this.proyecto.updatedAt).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: data => {
         this.enlaceGuardado = data.googleDriveFolderUrl;
         this.enlaceDrive = this.enlaceGuardado ?? '';
+        if (data.updatedAt) this.proyecto.updatedAt = data.updatedAt;
         this.finalizarGuardado();
         this.snackBar.open(this.enlaceGuardado ? 'Enlace guardado correctamente' : 'Enlace quitado correctamente', 'Cerrar', { duration: 3000 });
       },

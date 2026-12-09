@@ -22,13 +22,6 @@ public static class DbSeeder
         var adminPassword = configuration["AuthSeed:AdminPassword"] ?? string.Empty;
         var adminFullName = configuration["AuthSeed:AdminFullName"] ?? string.Empty;
 
-        if (string.Equals(environment, "Development", StringComparison.OrdinalIgnoreCase))
-        {
-            adminEmail = string.IsNullOrWhiteSpace(adminEmail) ? "admin@kodvian.local" : adminEmail;
-            adminPassword = string.IsNullOrWhiteSpace(adminPassword) ? "Admin12345!" : adminPassword;
-            adminFullName = string.IsNullOrWhiteSpace(adminFullName) ? "Administrador General" : adminFullName;
-        }
-
         if (string.IsNullOrWhiteSpace(adminEmail) || string.IsNullOrWhiteSpace(adminPassword) || string.IsNullOrWhiteSpace(adminFullName))
         {
             if (string.Equals(environment, "Development", StringComparison.OrdinalIgnoreCase))
@@ -39,7 +32,9 @@ public static class DbSeeder
             throw new InvalidOperationException("AuthSeed is not configured for non-development environments.");
         }
 
-        if (string.Equals(adminPassword, "Admin123*", StringComparison.Ordinal))
+        if (adminPassword.Length < 12
+            || string.Equals(adminPassword, "Admin123*", StringComparison.Ordinal)
+            || string.Equals(adminPassword, "Admin12345!", StringComparison.Ordinal))
         {
             throw new InvalidOperationException("AuthSeed password is not secure.");
         }

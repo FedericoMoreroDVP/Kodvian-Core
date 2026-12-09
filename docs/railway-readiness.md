@@ -14,29 +14,30 @@ Checklist de pendientes e implementación para desplegar Kodvian Core en Railway
 |---|------|--------|-------|
 | 1 | Empaquetado / Dockerfile / `.dockerignore` / `railway.toml` | Hecho | Multi-stage Node + .NET; entrypoint respeta `PORT` |
 | 2 | SPA servido por la API (static + fallback) | Hecho | `wwwroot` + `MapFallbackToFile` |
-| 3 | Proxy, HTTPS, CSP y cookies de auth | Hecho | Forwarded headers, sin HTTPS redirect en prod, CSP SPA |
-| 4 | Storage S3-compatible | Hecho | `Provider=Local\|S3`, fail-fast al startup |
+| 3 | Proxy, HTTPS, CSP y cookies de auth | Parcial | Forwarded headers solo con proxies confiables explícitos |
+| 4 | Storage S3-compatible | Hecho | Production rechaza storage local; readiness verifica S3 |
 | 5 | Variables de entorno documentadas | Hecho | README + esta sección |
-| 6 | Postgres + migraciones/seed | Listo (código) | Adjuntar plugin en Railway al deployar |
+| 6 | Postgres + migraciones/seed | Parcial | Job controlado; no se migran ni seedean réplicas web automáticamente |
 | 7 | Verificaciones packaging | Hecho (local) | Imagen `kodvian-core:local` con SPA en `/app/wwwroot` |
 
 ## 1. Empaquetado
 
 - [x] `Dockerfile` multi-stage (Node 20 → Angular build → .NET publish → aspnet runtime)
 - [x] `.dockerignore` (excluir `node_modules`, `bin`, `obj`, `.git`, etc.)
-- [x] `railway.toml` con builder Dockerfile y healthcheck `/healthz`
+- [x] `railway.toml` con builder Dockerfile y healthcheck `/healthz/ready`
 - [x] `docker-entrypoint.sh` setea `ASPNETCORE_URLS` con `PORT`
 - Artefacto Angular: `frontend/dist/frontend/browser` → `/app/wwwroot`
 
 ## 2. SPA servido por la API
 
 - [x] `UseDefaultFiles` + `UseStaticFiles`
-- [x] `MapFallbackToFile("index.html")` después de controllers y `/healthz`
+- [x] `MapFallbackToFile("index.html")` después de controllers y health endpoints
 - Los clients Angular ya usan paths relativos `/api/...` (sin cambios)
 
 ## 3. Proxy, HTTPS, CSP y cookies
 
-- [x] `ForwardedHeaders` con `KnownNetworks` / `KnownProxies` vacíos
+- [x] `ForwardedHeaders` no procesa cabeceras por defecto
+- [ ] Configurar `ForwardedHeaders__KnownProxies` solo con IPs confiables si el proveedor las publica
 - [x] Production: no `UseHttpsRedirection` (TLS en Railway)
 - [x] CSP compatible con SPA + Google Fonts / Material Icons
 - [x] Cookie `auth_token` con `Secure=true` fuera de Development
@@ -47,6 +48,7 @@ Checklist de pendientes e implementación para desplegar Kodvian Core en Railway
 - [x] `S3FileStorageService` + DI según `Storage:Provider`
 - [x] Fail-fast al startup si `Provider=S3` y faltan settings
 - [x] Development: `Local` + `App_Data/files`
+- [x] Production: `Local` se rechaza durante el arranque
 
 ## 5. Variables de entorno
 
@@ -69,6 +71,8 @@ Checklist de pendientes e implementación para desplegar Kodvian Core en Railway
 | `AuthSeed__AdminEmail` | Sí (prod) | Email admin inicial |
 | `AuthSeed__AdminPassword` | Sí (prod) | Password seguro (no `Admin123*`) |
 | `AuthSeed__AdminFullName` | Sí (prod) | Nombre del admin |
+| `Database__ApplyMigrationsOnStartup` | No | `false` en el servicio web permanente |
+| `Database__SeedOnStartup` | No | `false`; habilitar solo durante un bootstrap controlado |
 
 ### CORS (opcional con mismo origen)
 
@@ -98,16 +102,25 @@ La migración de configuración IA requiere estas variables runtime en el servic
 | `AiEncryption__CertificateBase64` | Sí | Certificado PFX con clave privada, codificado en Base64; protege el anillo Data Protection persistido en PostgreSQL. |
 | `AiEncryption__CertificatePassword` | Sí | Contraseña del PFX. |
 
+### Forwarded headers
+
+| Variable | Requerida | Descripción |
+|----------|-----------|-------------|
+| `ForwardedHeaders__Enabled` | No | `true` solo si se dispone de proxies confiables |
+| `ForwardedHeaders__KnownProxies` | Si se habilita | IPs separadas por coma; no usar un valor comodín |
+
 Provisionar ambos valores en Railway, nunca en Dockerfile, código o repositorio. Proteger también un respaldo seguro del PFX y contraseña: sin ellos no se pueden descifrar las claves API almacenadas. Cambiar el certificado requiere una rotación coordinada; ver [configuración IA](backend/ai-provider-configuration.md).
 
 ## 6. Postgres + migraciones / seed
 
 - [x] Parseo de `DATABASE_URL` en Infrastructure
-- [x] `MigrateAsync()` al arrancar
-- [x] `AuthSeed` obligatorio fuera de Development
+- [x] `DATABASE_URL` se valida al arrancar
+- [x] Production rechaza storage local y secretos JWT conocidos
+- [x] Migrations y seed controlados por `Database__*`
 - [ ] En Railway: adjuntar plugin Postgres (inyecta `DATABASE_URL`) — **paso manual al deployar**
 - [ ] Setear `AuthSeed__*` y `Jwt__*` **antes** del primer deploy — **paso manual**
-- Nota: el admin por defecto de Development (`admin@kodvian.local`) **no** aplica en Production
+- [ ] Ejecutar migration job con backup previo — **paso manual**
+- Nota: Development no crea un admin por defecto; configurar `AuthSeed__*` localmente
 
 ## 7. Verificaciones
 
@@ -116,11 +129,13 @@ Provisionar ambos valores en Railway, nunca en Dockerfile, código o repositorio
 - [x] `docker build -t kodvian-core:local .` exitoso
 - [x] Imagen contiene `/app/wwwroot/index.html` y `Kodvian.Core.Api.dll`
 - [x] Fail-fast de JWT en Production (placeholder / key corta)
+- [x] Readiness profundo de PostgreSQL y storage
 
 ### Post-deploy en Railway (manual)
 
 - [ ] `GET /` → SPA (index.html)
-- [ ] `GET /healthz` → 200
+- [ ] `GET /healthz/live` → 200
+- [ ] `GET /healthz/ready` → 200 con PostgreSQL y S3 disponibles
 - [ ] `GET /api/health` → success
 - [ ] Login con el admin de `AuthSeed`
 - [ ] Navegación de módulos principales
@@ -131,6 +146,5 @@ Provisionar ambos valores en Railway, nunca en Dockerfile, código o repositorio
 - CI/CD GitHub → Railway
 - Custom domain / CDN detallado
 - Migración de archivos ya existentes en disco local → S3
-- Healthcheck profundo (Postgres/S3)
 - Backups de bucket / multi-región
 - Tests automatizados específicos de `S3FileStorageService`

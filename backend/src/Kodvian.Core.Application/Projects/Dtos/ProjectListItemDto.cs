@@ -15,4 +15,5 @@ public class ProjectListItemDto
     public DateOnly? EstimatedDeliveryDate { get; set; }
     public int ProgressPercentage { get; set; }
     public bool IsActive { get; set; }
+    public DateTime? UpdatedAt { get; set; }
 }

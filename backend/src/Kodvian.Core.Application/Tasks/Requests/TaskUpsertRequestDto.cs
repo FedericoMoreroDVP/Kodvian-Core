@@ -16,4 +16,5 @@ public class TaskUpsertRequestDto
     public decimal? RealHours { get; set; }
     public int KanbanOrder { get; set; }
     public bool IsActive { get; set; } = true;
+    public DateTime? ExpectedUpdatedAt { get; set; }
 }

@@ -1,11 +1,14 @@
 ﻿using System.Text;
 using Kodvian.Core.Api.Auth;
+using Kodvian.Core.Api.Configuration;
 using Kodvian.Core.Api.Middleware;
 using Kodvian.Core.Application.Common.Security;
 using Kodvian.Core.Infrastructure.Extensions;
+using Kodvian.Core.Infrastructure.Health;
 using Kodvian.Core.Infrastructure.Persistence;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Diagnostics.HealthChecks;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.AspNetCore.HttpOverrides;
@@ -13,41 +16,27 @@ using Microsoft.AspNetCore.Http.Features;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi.Models;
+using System.Net;
+using System.Security.Claims;
 using System.Threading.RateLimiting;
 
 var builder = WebApplication.CreateBuilder(args);
 var isDevelopment = builder.Environment.IsDevelopment();
+RuntimeConfigurationValidator.Validate(builder.Configuration, isDevelopment);
 
-var jwtKey = builder.Configuration["Jwt:Key"];
+var jwtKey = builder.Configuration["Jwt:Key"]!;
 var jwtIssuer = builder.Configuration["Jwt:Issuer"];
 var jwtAudience = builder.Configuration["Jwt:Audience"];
-
-if (string.IsNullOrWhiteSpace(jwtKey) || jwtKey.Length < 32)
-{
-    throw new InvalidOperationException("JWT key is not configured or is too short.");
-}
-
-if (!isDevelopment && jwtKey.StartsWith("SET_", StringComparison.OrdinalIgnoreCase))
-{
-    throw new InvalidOperationException("JWT key placeholder is not allowed outside development.");
-}
-
-if (string.IsNullOrWhiteSpace(jwtIssuer))
-{
-    throw new InvalidOperationException("JWT issuer is not configured.");
-}
-
-if (string.IsNullOrWhiteSpace(jwtAudience))
-{
-    throw new InvalidOperationException("JWT audience is not configured.");
-}
 
 builder.Services.AddControllers();
 builder.Services.Configure<FormOptions>(options =>
 {
     options.MultipartBodyLengthLimit = 15 * 1024 * 1024;
 });
-builder.Services.AddHealthChecks();
+builder.Services
+    .AddHealthChecks()
+    .AddCheck<DatabaseHealthCheck>("postgres", tags: new[] { "ready" })
+    .AddCheck<StorageHealthCheck>("storage", tags: new[] { "ready" });
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen(options =>
 {
@@ -205,39 +194,54 @@ if (!string.IsNullOrWhiteSpace(allowedOrigins))
 builder.Services.AddRateLimiter(options =>
 {
     options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
-    options.AddFixedWindowLimiter("AuthLogin", limiter =>
-    {
-        limiter.PermitLimit = 5;
-        limiter.Window = TimeSpan.FromMinutes(1);
-        limiter.QueueLimit = 0;
-        limiter.QueueProcessingOrder = QueueProcessingOrder.OldestFirst;
-    });
-    options.AddFixedWindowLimiter("AiProviderConnectionTest", limiter =>
-    {
-        limiter.PermitLimit = 3;
-        limiter.Window = TimeSpan.FromMinutes(1);
-        limiter.QueueLimit = 0;
-        limiter.QueueProcessingOrder = QueueProcessingOrder.OldestFirst;
-    });
-    options.AddFixedWindowLimiter("AiConversationMessages", limiter =>
-    {
-        limiter.PermitLimit = 10;
-        limiter.Window = TimeSpan.FromMinutes(1);
-        limiter.QueueLimit = 0;
-        limiter.QueueProcessingOrder = QueueProcessingOrder.OldestFirst;
-    });
+    options.AddPolicy("AuthLogin", context => RateLimitPartition.GetFixedWindowLimiter(
+        GetRateLimitPartitionKey(context, "login"),
+        _ => new FixedWindowRateLimiterOptions
+        {
+            PermitLimit = 5,
+            Window = TimeSpan.FromMinutes(1),
+            QueueLimit = 0,
+            QueueProcessingOrder = QueueProcessingOrder.OldestFirst
+        }));
+    options.AddPolicy("AiProviderConnectionTest", context => RateLimitPartition.GetFixedWindowLimiter(
+        GetRateLimitPartitionKey(context, "ai-provider-test"),
+        _ => new FixedWindowRateLimiterOptions
+        {
+            PermitLimit = 3,
+            Window = TimeSpan.FromMinutes(1),
+            QueueLimit = 0,
+            QueueProcessingOrder = QueueProcessingOrder.OldestFirst
+        }));
+    options.AddPolicy("AiConversationMessages", context => RateLimitPartition.GetFixedWindowLimiter(
+        GetRateLimitPartitionKey(context, "ai-conversation"),
+        _ => new FixedWindowRateLimiterOptions
+        {
+            PermitLimit = 10,
+            Window = TimeSpan.FromMinutes(1),
+            QueueLimit = 0,
+            QueueProcessingOrder = QueueProcessingOrder.OldestFirst
+        }));
 });
 
+var knownProxyAddresses = RuntimeConfigurationValidator.ParseKnownProxies(builder.Configuration);
+var forwardedHeadersEnabled = builder.Configuration.GetValue<bool>("ForwardedHeaders:Enabled");
 builder.Services.Configure<ForwardedHeadersOptions>(options =>
 {
     options.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto;
     options.KnownNetworks.Clear();
     options.KnownProxies.Clear();
+    foreach (var address in knownProxyAddresses)
+    {
+        options.KnownProxies.Add(address);
+    }
 });
 
 var app = builder.Build();
 
-app.UseForwardedHeaders();
+if (forwardedHeadersEnabled && knownProxyAddresses.Count > 0)
+{
+    app.UseForwardedHeaders();
+}
 
 if (app.Environment.IsDevelopment())
 {
@@ -283,20 +287,47 @@ app.UseDefaultFiles();
 app.UseStaticFiles();
 
 app.UseMiddleware<ErrorHandlingMiddleware>();
-app.UseRateLimiter();
 app.UseAuthentication();
+app.UseRateLimiter();
 app.UseAuthorization();
 app.MapControllers();
-app.MapHealthChecks("/healthz");
+app.MapHealthChecks("/healthz", new HealthCheckOptions
+{
+    Predicate = _ => false
+});
+app.MapHealthChecks("/healthz/live", new HealthCheckOptions
+{
+    Predicate = _ => false
+});
+app.MapHealthChecks("/healthz/ready", new HealthCheckOptions
+{
+    Predicate = healthCheck => healthCheck.Tags.Contains("ready")
+});
 app.MapFallbackToFile("index.html");
 
-using (var scope = app.Services.CreateScope())
+var applyMigrationsOnStartup = builder.Configuration.GetValue<bool>("Database:ApplyMigrationsOnStartup");
+var seedOnStartup = builder.Configuration.GetValue<bool>("Database:SeedOnStartup");
+
+if (applyMigrationsOnStartup)
 {
+    using var scope = app.Services.CreateScope();
     var dbContext = scope.ServiceProvider.GetRequiredService<KodvianDbContext>();
     await dbContext.Database.MigrateAsync();
 }
 
-await DbSeeder.SeedAdminUserAsync(app.Services, app.Configuration);
-await DbSeeder.SeedFinancialCategoriesAsync(app.Services);
+if (seedOnStartup)
+{
+    await DbSeeder.SeedAdminUserAsync(app.Services, app.Configuration);
+    await DbSeeder.SeedFinancialCategoriesAsync(app.Services);
+}
 
 app.Run();
+
+static string GetRateLimitPartitionKey(HttpContext context, string policy)
+{
+    var userId = context.User.FindFirstValue(ClaimTypes.NameIdentifier);
+    var clientIp = context.Connection.RemoteIpAddress?.ToString() ?? "unknown";
+    return string.IsNullOrWhiteSpace(userId)
+        ? $"{policy}:ip:{clientIp}"
+        : $"{policy}:user:{userId}";
+}

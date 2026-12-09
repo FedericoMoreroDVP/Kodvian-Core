@@ -13,4 +13,5 @@ public class ProjectDocumentListItemDto
     public long SizeBytes { get; set; }
     public string UploadedByName { get; set; } = string.Empty;
     public DateTime UploadedAt { get; set; }
+    public DateTime? UpdatedAt { get; set; }
 }

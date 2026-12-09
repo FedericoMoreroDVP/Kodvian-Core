@@ -68,8 +68,17 @@ public sealed class AiEncryptionStartupTests
 
     private static void AddInfrastructureInProduction(params (string Key, string? Value)[] values)
     {
+        var configurationValues = new[]
+        {
+            new KeyValuePair<string, string?>("Storage:Provider", "S3"),
+            new KeyValuePair<string, string?>("Storage:Bucket", "test-bucket"),
+            new KeyValuePair<string, string?>("Storage:AccessKey", "test-access-key"),
+            new KeyValuePair<string, string?>("Storage:SecretKey", "test-secret-key"),
+            new KeyValuePair<string, string?>("Storage:Region", "us-east-1")
+        }.Concat(values.Select(value => new KeyValuePair<string, string?>(value.Key, value.Value)));
+
         var configuration = new ConfigurationBuilder()
-            .AddInMemoryCollection(values.Select(value => new KeyValuePair<string, string?>(value.Key, value.Value)))
+            .AddInMemoryCollection(configurationValues)
             .Build();
         new ServiceCollection().AddInfrastructure(configuration, isDevelopment: false);
     }

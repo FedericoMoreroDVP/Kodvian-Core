@@ -72,6 +72,8 @@ duplicar archivos.
 - Para produccion, configurar S3 antes del primer deploy.
 - Eliminar archivo fisico/remoto cuando el flujo realmente borre comprobantes.
 - Diferenciar baja logica de documentos de proyecto vs eliminacion de comprobantes.
+- Las altas y nuevas versiones eliminan el objeto remoto si falla la persistencia de metadatos;
+  revisar periódicamente cualquier huérfano remanente tras un fallo de red.
 - Si una subida devuelve 503, el almacenamiento no estuvo disponible: reintentar y
   revisar el log del POST de adjuntos. En S3 verificar bucket, credenciales, endpoint
   y permiso PutObject; en local, permisos y espacio de `App_Data/files`.

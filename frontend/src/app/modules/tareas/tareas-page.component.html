@@ -122,8 +122,8 @@
             <button mat-button class="table-action" type="button" (click)="verDetalle(row.id)">Ver detalle</button>
             @if (canWrite) {
               <button mat-button class="table-action" type="button" [disabled]="!!deletingId" (click)="editar(row.id)">Editar</button>
-              <button mat-button class="table-action" type="button" [disabled]="!!deletingId" (click)="cambiarEstado(row.id, row.status)">Cambiar estado</button>
-              @if (row.status === 'Cancelada') { <button mat-button class="table-action" type="button" [disabled]="!!deletingId" (click)="eliminar(row.id, row.status, row.title)">Eliminar</button> }
+              <button mat-button class="table-action" type="button" [disabled]="!!deletingId" (click)="cambiarEstado(row.id, row.status, row.updatedAt)">Cambiar estado</button>
+              @if (row.status === 'Cancelada') { <button mat-button class="table-action" type="button" [disabled]="!!deletingId" (click)="eliminar(row.id, row.status, row.title, row.updatedAt)">Eliminar</button> }
             }
           </td>
         </ng-container>
@@ -162,7 +162,7 @@
                 <button mat-button type="button" (click)="verDetalle(item.id)">Ver detalle</button>
                 @if (canWrite) {
                   <button mat-button type="button" [disabled]="!!movingId || !!deletingId" (click)="editar(item.id)">Editar</button>
-                  @if (column.status === 'Cancelada') { <button mat-button type="button" [disabled]="!!movingId || !!deletingId" (click)="eliminar(item.id, column.status, item.title)">Eliminar</button> }
+                   @if (column.status === 'Cancelada') { <button mat-button type="button" [disabled]="!!movingId || !!deletingId" (click)="eliminar(item.id, column.status, item.title, item.updatedAt)">Eliminar</button> }
                 }
               </div>
             </article>

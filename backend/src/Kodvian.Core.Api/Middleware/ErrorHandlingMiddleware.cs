@@ -1,6 +1,7 @@
 ﻿using Kodvian.Core.Application.Common.Models;
 using Kodvian.Core.Application.Common.Files;
 using Kodvian.Core.Application.Ai;
+using Microsoft.EntityFrameworkCore;
 
 namespace Kodvian.Core.Api.Middleware;
 
@@ -45,6 +46,17 @@ public class ErrorHandlingMiddleware
         {
             context.Response.StatusCode = StatusCodes.Status400BadRequest;
             await context.Response.WriteAsJsonAsync(ApiResponseDto<object>.Fail(exception.Message));
+        }
+        catch (ConcurrencyConflictException exception)
+        {
+            context.Response.StatusCode = StatusCodes.Status409Conflict;
+            await context.Response.WriteAsJsonAsync(ApiResponseDto<object>.Fail(exception.Message));
+        }
+        catch (DbUpdateConcurrencyException)
+        {
+            context.Response.StatusCode = StatusCodes.Status409Conflict;
+            await context.Response.WriteAsJsonAsync(ApiResponseDto<object>.Fail(
+                "El registro cambió mientras lo editabas. Actualiza la información e inténtalo nuevamente."));
         }
         catch (KeyNotFoundException exception)
         {

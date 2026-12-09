@@ -119,9 +119,12 @@ public class TasksController : ControllerBase
 
     [HttpDelete("{id:guid}")]
     [Authorize(Policy = "TasksWrite")]
-    public async Task<ActionResult<ApiResponseDto<object>>> Delete(Guid id, CancellationToken cancellationToken)
+    public async Task<ActionResult<ApiResponseDto<object>>> Delete(
+        Guid id,
+        [FromQuery] DateTime? expectedUpdatedAt,
+        CancellationToken cancellationToken)
     {
-        if (!await _taskService.DeleteAsync(id, cancellationToken))
+        if (!await _taskService.DeleteAsync(id, cancellationToken, expectedUpdatedAt))
             return NotFound(ApiResponseDto<object>.Fail("Tarea no encontrada"));
 
         return Ok(ApiResponseDto<object>.Ok(new { }, "La tarea cancelada y sus adjuntos se eliminaron permanentemente"));

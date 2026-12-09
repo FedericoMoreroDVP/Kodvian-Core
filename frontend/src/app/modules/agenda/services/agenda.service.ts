@@ -49,7 +49,7 @@ export class AgendaService {
     return this.http.put<ApiResponse<Reunion>>(`${this.endpoint}/${id}`, payload).pipe(map(r => r.data));
   }
 
-  cancelar(id: string): Observable<Reunion> {
-    return this.http.patch<ApiResponse<Reunion>>(`${this.endpoint}/${id}/cancel`, {}).pipe(map(r => r.data));
+  cancelar(id: string, expectedUpdatedAt?: string): Observable<Reunion> {
+    return this.http.patch<ApiResponse<Reunion>>(`${this.endpoint}/${id}/cancel`, { expectedUpdatedAt }).pipe(map(r => r.data));
   }
 }

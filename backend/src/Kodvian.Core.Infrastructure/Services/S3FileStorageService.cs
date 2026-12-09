@@ -8,7 +8,7 @@ using Microsoft.Extensions.Options;
 
 namespace Kodvian.Core.Infrastructure.Services;
 
-public sealed class S3FileStorageService : IFileStorageService, IDisposable
+public sealed class S3FileStorageService : IFileStorageService, IFileStorageHealthCheck, IDisposable
 {
     private readonly IAmazonS3 _s3Client;
     private readonly string _bucket;
@@ -95,6 +95,15 @@ public sealed class S3FileStorageService : IFileStorageService, IDisposable
         {
             // Idempotent delete: missing object is not an error.
         }
+    }
+
+    public async Task CheckHealthAsync(CancellationToken cancellationToken = default)
+    {
+        await _s3Client.ListObjectsV2Async(new ListObjectsV2Request
+        {
+            BucketName = _bucket,
+            MaxKeys = 1
+        }, cancellationToken);
     }
 
     public void Dispose()

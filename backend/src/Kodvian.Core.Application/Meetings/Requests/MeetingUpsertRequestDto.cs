@@ -12,4 +12,5 @@ public class MeetingUpsertRequestDto
     public string? Link { get; set; }
     public string? Location { get; set; }
     public IReadOnlyCollection<Guid> ParticipantIds { get; set; } = [];
+    public DateTime? ExpectedUpdatedAt { get; set; }
 }

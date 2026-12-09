@@ -97,7 +97,7 @@ public static class DependencyInjectionExtensions
 
         services.Configure<JwtOptions>(configuration.GetSection("Jwt"));
         services.Configure<StorageOptions>(configuration.GetSection("Storage"));
-        RegisterFileStorage(services, configuration);
+        RegisterFileStorage(services, configuration, isDevelopment);
 
         services.AddScoped<IPasswordHasher, PasswordHasherService>();
         services.AddScoped<ITokenService, TokenService>();
@@ -146,7 +146,7 @@ public static class DependencyInjectionExtensions
         return services;
     }
 
-    private static void RegisterFileStorage(IServiceCollection services, IConfiguration configuration)
+    private static void RegisterFileStorage(IServiceCollection services, IConfiguration configuration, bool isDevelopment)
     {
         var storageSection = configuration.GetSection("Storage");
         var provider = storageSection["Provider"]?.Trim();
@@ -158,7 +158,9 @@ public static class DependencyInjectionExtensions
         if (string.Equals(provider, StorageOptions.S3Provider, StringComparison.OrdinalIgnoreCase))
         {
             ValidateS3Options(storageSection);
-            services.AddSingleton<IFileStorageService, S3FileStorageService>();
+            services.AddSingleton<S3FileStorageService>();
+            services.AddSingleton<IFileStorageService>(serviceProvider => serviceProvider.GetRequiredService<S3FileStorageService>());
+            services.AddSingleton<IFileStorageHealthCheck>(serviceProvider => serviceProvider.GetRequiredService<S3FileStorageService>());
             return;
         }
 
@@ -167,7 +169,14 @@ public static class DependencyInjectionExtensions
             throw new InvalidOperationException($"Unsupported storage provider '{provider}'. Use Local or S3.");
         }
 
-        services.AddScoped<IFileStorageService, LocalFileStorageService>();
+        if (!isDevelopment)
+        {
+            throw new InvalidOperationException("Local file storage is only allowed in Development.");
+        }
+
+        services.AddScoped<LocalFileStorageService>();
+        services.AddScoped<IFileStorageService>(serviceProvider => serviceProvider.GetRequiredService<LocalFileStorageService>());
+        services.AddScoped<IFileStorageHealthCheck>(serviceProvider => serviceProvider.GetRequiredService<LocalFileStorageService>());
     }
 
     private static void ValidateS3Options(IConfigurationSection storageSection)

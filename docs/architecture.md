@@ -76,8 +76,8 @@ Convencion base:
 - Forwarded headers para proxy Railway.
 - Headers de seguridad y CSP.
 - Archivos estaticos y fallback SPA.
-- Migraciones EF Core al iniciar.
-- Seeding de usuario admin y categorias financieras.
+- Migraciones EF Core y seeding controlados por configuración; en Production se ejecutan desde un
+  job único.
 
 ## Deploy
 
@@ -87,13 +87,13 @@ La estrategia acordada es un solo servicio:
 - Docker publish compila la API .NET.
 - El build Angular se copia a `wwwroot`.
 - La API sirve la SPA con `UseStaticFiles` y `MapFallbackToFile("index.html")`.
-- Railway expone `/healthz` como healthcheck.
+- Railway usa `/healthz/ready` como readiness check; `/healthz/live` valida solo el proceso.
 
 Detalle operativo: [Railway readiness](railway-readiness.md).
 
 ## Riesgos transversales
 
-- Migraciones automaticas al startup requieren cuidado en produccion.
+- Migrations y seed automáticos permanecen deshabilitados en el servicio web productivo.
 - Storage local no es persistente para contenedores productivos.
 - Authorization fina esta aplicada solo en algunas rutas.
 - Algunos flujos de UI dependen de permisos del frontend, pero la autorizacion real debe permanecer en backend.

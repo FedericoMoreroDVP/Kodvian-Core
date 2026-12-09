@@ -40,9 +40,12 @@ dotnet build Kodvian.Core.slnx
 dotnet run --project src/Kodvian.Core.Api
 ```
 
-Connection string inicial en `backend/src/Kodvian.Core.Api/appsettings.json`.
+Configura la conexión local mediante `ConnectionStrings__DefaultConnection` o User Secrets.
+No hay credenciales de base de datos versionadas en `appsettings.json`.
 
-Nota: al iniciar la API, EF Core aplica automaticamente las migraciones pendientes y ejecuta el seeding inicial.
+En Development, `Database:ApplyMigrationsOnStartup` y `Database:SeedOnStartup` están habilitados
+para simplificar el entorno local. En Production ambos quedan deshabilitados: las migraciones y el
+seed se ejecutan desde un job controlado.
 
 ## Frontend
 
@@ -66,7 +69,10 @@ Se incluye configuracion en `.vscode/` para correr backend y frontend sin pasos 
 Prerequisitos:
 
 - PostgreSQL activo en `localhost:5432`
-- Credenciales por defecto segun `appsettings.json` (`postgres` / `1234`)
+- `ConnectionStrings__DefaultConnection`, por ejemplo:
+  `Host=localhost;Port=5432;Database=kodvian_core;Username=postgres;Password=<tu-password>`
+- Variables `AuthSeed__AdminEmail`, `AuthSeed__AdminPassword` y `AuthSeed__AdminFullName`
+  para crear el usuario local inicial
 
 Pasos sugeridos:
 
@@ -115,6 +121,8 @@ Checklist detallado: [`docs/railway-readiness.md`](docs/railway-readiness.md).
 - `AuthSeed__AdminEmail`
 - `AuthSeed__AdminPassword` (no usar `Admin123*`)
 - `AuthSeed__AdminFullName`
+- `Database__ApplyMigrationsOnStartup=false` (Production)
+- `Database__SeedOnStartup=false` (Production; habilitar solo durante un job controlado)
 
 **CORS** (opcional con mismo origen)
 
@@ -135,6 +143,8 @@ Checklist detallado: [`docs/railway-readiness.md`](docs/railway-readiness.md).
 
 - `AiEncryption__CertificateBase64` (PFX privado codificado en Base64)
 - `AiEncryption__CertificatePassword`
+- `ForwardedHeaders__Enabled` (solo si se conocen los proxies confiables)
+- `ForwardedHeaders__KnownProxies` (IPs separadas por coma; nunca aceptar cualquier origen)
 
 El certificado se configura como secreto runtime en Railway; no incluirlo en Docker, archivos de configuración versionados ni base de datos. Ver [guía de configuración segura IA](docs/backend/ai-provider-configuration.md).
 
@@ -167,7 +177,9 @@ docker run --rm -p 8080:8080 \
 
 - `GET /` → SPA
 - `GET /api/health`
-- `GET /healthz`
+- `GET /healthz/live` → liveness del proceso
+- `GET /healthz/ready` → readiness de PostgreSQL y S3
+- `GET /healthz` → alias de liveness
 - Login con el admin configurado en `AuthSeed`
 - Navegación de módulos principales
 - Upload de un PDF (documento o recibo) contra S3

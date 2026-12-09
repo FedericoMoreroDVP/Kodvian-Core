@@ -36,8 +36,10 @@ Variables runtime de Production identificadas por nombre, sin valores:
 - CORS: `Cors__AllowedOrigins`.
 - Storage S3: `Storage__Provider`, `Storage__Bucket`, `Storage__AccessKey`, `Storage__SecretKey`, `Storage__ServiceUrl`, `Storage__Region`, `Storage__ForcePathStyle`, `Storage__MaxPdfSizeMb`.
 - Cifrado de credenciales IA: `AiEncryption__CertificateBase64`, `AiEncryption__CertificatePassword`.
+- Operación: `Database__ApplyMigrationsOnStartup`, `Database__SeedOnStartup`,
+  `ForwardedHeaders__Enabled`, `ForwardedHeaders__KnownProxies`.
 
-En Railway el servicio se construye con el `Dockerfile` multi-stage: Angular se compila, la API .NET se publica y sirve el SPA desde `wwwroot`. `railway.toml` indica builder `DOCKERFILE`, healthcheck `/healthz` y reinicio ante fallos. El entrypoint escucha en `PORT`. El README indica un servicio único y un plugin PostgreSQL que aporta `DATABASE_URL`. No hay `railway.json` en el repositorio.
+En Railway el servicio se construye con el `Dockerfile` multi-stage: Angular se compila, la API .NET se publica y sirve el SPA desde `wwwroot`. `railway.toml` indica builder `DOCKERFILE`, readiness check `/healthz/ready` y reinicio ante fallos. El entrypoint escucha en `PORT`. El README indica un servicio único y un plugin PostgreSQL que aporta `DATABASE_URL`. No hay `railway.json` en el repositorio.
 
 ## Checklist antes de deploy
 
@@ -49,7 +51,12 @@ En Railway el servicio se construye con el `Dockerfile` multi-stage: Angular se 
 - Tras cambiar una variable, ejecutar un redeploy: el proceso las lee al arrancar.
 - Antes de rotar el certificado, conservar de forma segura el PFX y la contraseña anteriores. No reemplazarlo como rotación rutinaria: puede impedir descifrar credenciales IA existentes.
 - Tratar el reset de `AuthSeed__AdminPassword` como una operación aparte: cambiar la variable no equivale a resetear una cuenta administrativa ya creada.
-- Después del deploy autorizado, comprobar `/healthz`, `/api/health`, login, SPA y carga de archivos S3.
+- Mantener `Database__ApplyMigrationsOnStartup=false` y `Database__SeedOnStartup=false` en el
+  servicio web; ejecutar bootstrap desde un job único.
+- Configurar `ForwardedHeaders__Enabled=true` solo junto con `ForwardedHeaders__KnownProxies`
+  confiables.
+- Después del deploy autorizado, comprobar `/healthz/live`, `/healthz/ready`, `/api/health`,
+  login, SPA y carga de archivos S3.
 
 ## Diagnóstico de inicio: AiEncryption
 

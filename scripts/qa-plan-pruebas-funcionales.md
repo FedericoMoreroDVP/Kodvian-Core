@@ -17,8 +17,8 @@ Este plan esta orientado a ejecucion manual para detectar fallas funcionales rea
 ## Datos de prueba base
 
 - Usuario administrador:
-  - Correo: `admin@kodvian.local`
-  - Contrasena: `Admin12345!`
+  - Correo: el valor configurado en `AuthSeed__AdminEmail`
+  - Contrasena: el valor configurado en `AuthSeed__AdminPassword`
 
 ## Criterio de aprobacion
 

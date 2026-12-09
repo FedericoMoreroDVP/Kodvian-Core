@@ -50,7 +50,8 @@ export class ReunionFormDialogComponent {
     if (endsAt <= startsAt) { this.error = 'La hora de finalización debe ser posterior al inicio.'; return; }
     this.saving = true; this.error = '';
     const payload: ReunionFormulario = { projectId: raw.projectId!, title: raw.title!, description: raw.description || undefined, startsAt, endsAt,
-      priority: raw.priority!, status: raw.status!, link: raw.link || undefined, location: raw.location || undefined, participantIds: raw.participantIds ?? [] };
+      priority: raw.priority!, status: raw.status!, link: raw.link || undefined, location: raw.location || undefined,
+      participantIds: raw.participantIds ?? [], expectedUpdatedAt: this.data.reunion?.updatedAt };
     const request = this.data.reunion ? this.agenda.actualizar(this.data.reunion.id, payload) : this.agenda.crear(payload);
     request.subscribe({ next: () => this.dialogRef.close(true), error: error => { this.saving = false; this.error = error?.error?.message ?? 'No se pudo guardar la reunión.'; } });
   }

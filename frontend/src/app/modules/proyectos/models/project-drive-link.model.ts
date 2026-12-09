@@ -1,5 +1,6 @@
 export interface ProjectDriveLink {
   googleDriveFolderUrl: string | null;
+  updatedAt?: string;
 }
 
 export function isValidGoogleDriveLink(value: string): boolean {

@@ -106,7 +106,7 @@ export class AgendaPageComponent implements OnInit {
   }
   cancelSelected(): void {
     if (!this.selected || !this.canCancel() || !confirm(`¿Cancelar "${this.selected.title}"? La reunión permanecerá en el historial.`)) return;
-    this.agenda.cancelar(this.selected.id).subscribe({
+    this.agenda.cancelar(this.selected.id, this.selected.updatedAt).subscribe({
       next: meeting => { this.selected = meeting; this.snackBar.open('La reunión se canceló correctamente', 'Cerrar', { duration: 3000 }); this.loadMeetings(); },
       error: error => this.snackBar.open(error?.error?.message ?? 'No se pudo cancelar la reunión.', 'Cerrar', { duration: 3500 })
     });

@@ -58,7 +58,7 @@ Las claves de DataProtection tienen que persistir entre despliegues (ya es así 
 
 - `GoogleCalendarConnection`: `UserId` (clave), `GoogleEmail`, `ProtectedRefreshToken`, `ConnectedAtUtc`, `LastSyncAtUtc`, `LastError`.
 - `Meeting`: `GoogleEventId`, `GoogleCalendarOwnerUserId`, `GoogleSyncStatus` (`Synced`/`Failed`), `GoogleSyncError`, `GoogleSyncedAtUtc`.
-- Migración `AddGoogleCalendarIntegration`, aplicada al arrancar la API (`MigrateAsync`).
+- Migración `AddGoogleCalendarIntegration`, aplicada por el job controlado de migraciones.
 
 ## Pruebas
 

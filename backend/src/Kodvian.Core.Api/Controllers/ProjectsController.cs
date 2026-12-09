@@ -155,6 +155,7 @@ public class ProjectsController : ControllerBase
         Guid documentId,
         [FromForm] IFormFile file,
         [FromForm] string? notes,
+        [FromForm] DateTime? expectedUpdatedAt,
         CancellationToken cancellationToken)
     {
         if (file is null || file.Length == 0)
@@ -172,7 +173,16 @@ public class ProjectsController : ControllerBase
         using var memory = new MemoryStream();
         await stream.CopyToAsync(memory, cancellationToken);
 
-        var data = await _projectService.AddDocumentVersionAsync(id, documentId, uploadedById, file.FileName, file.ContentType, memory.ToArray(), notes, cancellationToken);
+        var data = await _projectService.AddDocumentVersionAsync(
+            id,
+            documentId,
+            uploadedById,
+            file.FileName,
+            file.ContentType,
+            memory.ToArray(),
+            notes,
+            cancellationToken,
+            expectedUpdatedAt);
         return Ok(ApiResponseDto<ProjectDocumentListItemDto>.Ok(data, "Nueva versión cargada correctamente"));
     }
 
@@ -212,7 +222,11 @@ public class ProjectsController : ControllerBase
 
     [HttpDelete("{id:guid}/documents/{documentId:guid}")]
     [Authorize(Policy = "ProjectsDocumentsDelete")]
-    public async Task<ActionResult<ApiResponseDto<object>>> DeleteDocument(Guid id, Guid documentId, CancellationToken cancellationToken)
+    public async Task<ActionResult<ApiResponseDto<object>>> DeleteDocument(
+        Guid id,
+        Guid documentId,
+        [FromQuery] DateTime? expectedUpdatedAt,
+        CancellationToken cancellationToken)
     {
         var userIdClaim = User.FindFirstValue(ClaimTypes.NameIdentifier);
         if (!Guid.TryParse(userIdClaim, out var deletedById))
@@ -220,7 +234,7 @@ public class ProjectsController : ControllerBase
             return Unauthorized(ApiResponseDto<object>.Fail("Token inválido"));
         }
 
-        var deleted = await _projectService.DeleteDocumentAsync(id, documentId, deletedById, cancellationToken);
+        var deleted = await _projectService.DeleteDocumentAsync(id, documentId, deletedById, cancellationToken, expectedUpdatedAt);
         if (!deleted)
         {
             return NotFound(ApiResponseDto<object>.Fail("Documento no encontrado"));

@@ -47,7 +47,11 @@ export class MiTrabajoService {
     return this.http.get<ApiResponse<TareaDetalle>>(`${this.endpoint}/tasks/${id}`).pipe(map((r) => r.data));
   }
 
-  actualizarEstadoTarea(id: string, status: EstadoTarea, kanbanOrder = 0): Observable<TareaDetalle> {
-    return this.http.patch<ApiResponse<TareaDetalle>>(`${this.endpoint}/tasks/${id}/status`, { status, kanbanOrder }).pipe(map((r) => r.data));
+  actualizarEstadoTarea(id: string, status: EstadoTarea, kanbanOrder = 0, expectedUpdatedAt?: string): Observable<TareaDetalle> {
+    const payload: { status: EstadoTarea; kanbanOrder: number; expectedUpdatedAt?: string } = { status, kanbanOrder };
+    if (expectedUpdatedAt) {
+      payload.expectedUpdatedAt = expectedUpdatedAt;
+    }
+    return this.http.patch<ApiResponse<TareaDetalle>>(`${this.endpoint}/tasks/${id}/status`, payload).pipe(map((r) => r.data));
   }
 }

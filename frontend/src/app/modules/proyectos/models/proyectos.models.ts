@@ -17,6 +17,7 @@ export interface ProyectoListado {
   estimatedDeliveryDate?: string;
   progressPercentage: number;
   isActive: boolean;
+  updatedAt?: string;
 }
 
 export interface ProyectoDetalle {
@@ -54,6 +55,7 @@ export interface ProyectoFormulario {
   budget?: number | null;
   progressPercentage: number;
   isActive: boolean;
+  expectedUpdatedAt?: string;
 }
 
 export interface ProyectoFiltros {
@@ -160,6 +162,7 @@ export interface DocumentoProyecto {
   sizeBytes: number;
   uploadedByName: string;
   uploadedAt: string;
+  updatedAt?: string;
 }
 
 export interface VersionDocumentoProyecto {

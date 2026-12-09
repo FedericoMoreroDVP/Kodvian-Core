@@ -35,12 +35,14 @@ export class TareasService {
     return this.http.put<ApiResponse<TareaDetalle>>(`${this.endpoint}/${id}`, payload).pipe(map((r) => r.data));
   }
 
-  actualizarEstado(id: string, status: EstadoTarea, kanbanOrder = 0): Observable<TareaDetalle> {
-    return this.http.patch<ApiResponse<TareaDetalle>>(`${this.endpoint}/${id}/status`, { status, kanbanOrder }).pipe(map((r) => r.data));
+  actualizarEstado(id: string, status: EstadoTarea, kanbanOrder = 0, expectedUpdatedAt?: string): Observable<TareaDetalle> {
+    return this.http.patch<ApiResponse<TareaDetalle>>(`${this.endpoint}/${id}/status`, { status, kanbanOrder, expectedUpdatedAt }).pipe(map((r) => r.data));
   }
 
-  eliminar(id: string): Observable<void> {
-    return this.http.delete<ApiResponse<object>>(`${this.endpoint}/${id}`).pipe(map(() => undefined));
+  eliminar(id: string, expectedUpdatedAt?: string): Observable<void> {
+    let params = new HttpParams();
+    if (expectedUpdatedAt) params = params.set('expectedUpdatedAt', expectedUpdatedAt);
+    return this.http.delete<ApiResponse<object>>(`${this.endpoint}/${id}`, { params }).pipe(map(() => undefined));
   }
 
   private buildParams(filtros: TareaFiltros): HttpParams {

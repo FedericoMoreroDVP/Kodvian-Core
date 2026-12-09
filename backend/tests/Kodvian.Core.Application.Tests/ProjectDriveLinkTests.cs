@@ -1,4 +1,5 @@
 using Kodvian.Core.Application.Common.Files;
+using Kodvian.Core.Application.Common.Models;
 using Kodvian.Core.Application.Projects;
 using Kodvian.Core.Application.Projects.Requests;
 using Kodvian.Core.Domain.Entities;
@@ -80,6 +81,27 @@ public class ProjectDriveLinkTests : IDisposable
         Assert.Equal("Después", (await Service.GetByIdAsync(project.Id))!.Name);
         Assert.Equal("https://drive.google.com/drive/folders/abc", (await Service.GetDriveLinkAsync(project.Id))!.GoogleDriveFolderUrl);
         Assert.Equal("#D183FF", (await Service.GetByIdAsync(project.Id))!.CalendarColor);
+    }
+
+    [Fact]
+    public async Task DriveLinkUpdateRejectsAnObsoleteProjectVersion()
+    {
+        var project = new Project { Nombre = "Proyecto" };
+        db.Projects.Add(project);
+        await db.SaveChangesAsync();
+
+        await Service.UpdateDriveLinkAsync(project.Id, new()
+        {
+            GoogleDriveFolderUrl = "https://drive.google.com/drive/folders/actual"
+        });
+        var currentVersion = (await Service.GetDriveLinkAsync(project.Id))!.UpdatedAt;
+
+        await Assert.ThrowsAsync<ConcurrencyConflictException>(() =>
+            Service.UpdateDriveLinkAsync(project.Id, new()
+            {
+                GoogleDriveFolderUrl = "https://drive.google.com/drive/folders/obsoleto",
+                ExpectedUpdatedAt = currentVersion!.Value.AddSeconds(-1)
+            }));
     }
 
     [Fact]

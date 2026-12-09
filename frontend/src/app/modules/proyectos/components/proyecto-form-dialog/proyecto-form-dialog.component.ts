@@ -106,10 +106,11 @@ export class ProyectoFormDialogComponent {
       startDate: formatDateToIso(raw.startDate),
       estimatedDeliveryDate: formatDateToIso(raw.estimatedDeliveryDate),
       closingDate: formatDateToIso(raw.closingDate),
-      budget: raw.budget,
-      progressPercentage: raw.progressPercentage ?? 0,
-      isActive: !!raw.isActive
-    } as ProyectoFormulario);
+       budget: raw.budget,
+       progressPercentage: raw.progressPercentage ?? 0,
+       isActive: !!raw.isActive,
+       expectedUpdatedAt: this.data.proyecto?.updatedAt
+     } as ProyectoFormulario);
   }
 }
 

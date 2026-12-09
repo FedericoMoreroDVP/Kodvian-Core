@@ -107,7 +107,7 @@ Flujo:
 
 ## Migraciones
 
-`AddAiMessageGrounded`, `AddAiPendingActions`, `AddAiMessageSuggestions`, `AddAiPendingActionUndo`, `AddAiMemoryAndPreferences`, `AddAiScreenFeatures` y `AddAiUsageControls`. Se aplican al arrancar la API (`MigrateAsync`).
+`AddAiMessageGrounded`, `AddAiPendingActions`, `AddAiMessageSuggestions`, `AddAiPendingActionUndo`, `AddAiMemoryAndPreferences`, `AddAiScreenFeatures` y `AddAiUsageControls`. Se aplican mediante el job controlado de migraciones antes de habilitar el servicio web.
 
 ## Pendientes (requieren una decisión y credenciales externas)
 

@@ -18,4 +18,5 @@ public class TaskListItemDto
     public decimal? RealHours { get; set; }
     public int KanbanOrder { get; set; }
     public bool IsActive { get; set; }
+    public DateTime? UpdatedAt { get; set; }
 }

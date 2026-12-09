@@ -109,9 +109,10 @@ export class TareaFormDialogComponent {
       finishedDate: formatDateToIso(raw.finishedDate),
       estimatedHours: raw.estimatedHours,
       realHours: raw.realHours,
-      kanbanOrder: raw.kanbanOrder ?? 0,
-      isActive: !!raw.isActive
-    } as TareaFormulario;
+       kanbanOrder: raw.kanbanOrder ?? 0,
+       isActive: !!raw.isActive,
+       expectedUpdatedAt: this.data.tarea?.updatedAt
+     } as TareaFormulario;
     this.saving = true;
     this.dialogRef.disableClose = true;
     this.error = '';

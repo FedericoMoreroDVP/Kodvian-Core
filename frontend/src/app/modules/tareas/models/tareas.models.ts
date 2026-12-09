@@ -20,6 +20,7 @@ export interface TareaListado {
   realHours?: number;
   kanbanOrder: number;
   isActive: boolean;
+  updatedAt?: string;
 }
 
 export interface TareaDetalle {
@@ -62,6 +63,7 @@ export interface TareaFormulario {
   realHours?: number | null;
   kanbanOrder: number;
   isActive: boolean;
+  expectedUpdatedAt?: string;
 }
 
 export interface TareaFiltros {
@@ -97,6 +99,7 @@ export interface KanbanItem {
   priority: PrioridadTarea;
   dueDate?: string;
   kanbanOrder: number;
+  updatedAt?: string;
 }
 
 export interface KanbanColumn {

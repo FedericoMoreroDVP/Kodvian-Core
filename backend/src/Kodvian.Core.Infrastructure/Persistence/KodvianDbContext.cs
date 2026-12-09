@@ -234,6 +234,7 @@ public class KodvianDbContext : DbContext, IDataProtectionKeyContext
         modelBuilder.Entity<Project>(entity =>
         {
             entity.ToTable("Projects");
+            entity.Property(x => x.FechaActualizacion).IsConcurrencyToken();
             entity.Property(x => x.Nombre).IsRequired().HasMaxLength(200);
             entity.Property(x => x.Descripcion).HasMaxLength(2000);
             entity.Property(x => x.GoogleDriveFolderUrl).HasMaxLength(2048);
@@ -262,6 +263,7 @@ public class KodvianDbContext : DbContext, IDataProtectionKeyContext
         modelBuilder.Entity<TaskItem>(entity =>
         {
             entity.ToTable("Tasks");
+            entity.Property(x => x.FechaActualizacion).IsConcurrencyToken();
             entity.Property(x => x.Titulo).IsRequired().HasMaxLength(200);
             entity.Property(x => x.Descripcion).HasMaxLength(2000);
             entity.Property(x => x.Estado).HasConversion<int>();
@@ -303,6 +305,7 @@ public class KodvianDbContext : DbContext, IDataProtectionKeyContext
         modelBuilder.Entity<Meeting>(entity =>
         {
             entity.ToTable("Meetings", t => t.HasCheckConstraint("CK_Meetings_EndAfterStart", "\"Fin\" > \"Inicio\""));
+            entity.Property(x => x.FechaActualizacion).IsConcurrencyToken();
             entity.Property(x => x.Titulo).IsRequired().HasMaxLength(200);
             entity.Property(x => x.Descripcion).HasMaxLength(2000);
             entity.Property(x => x.Enlace).HasMaxLength(2048);
@@ -364,7 +367,11 @@ public class KodvianDbContext : DbContext, IDataProtectionKeyContext
 
         modelBuilder.Entity<ProjectDeveloperContract>(entity =>
         {
-            entity.ToTable("ProjectDeveloperContracts");
+            entity.ToTable("ProjectDeveloperContracts", table =>
+            {
+                table.HasCheckConstraint("CK_ProjectDeveloperContracts_Percentage", "\"Percentage\" IS NULL OR (\"Percentage\" >= 0 AND \"Percentage\" <= 100)");
+                table.HasCheckConstraint("CK_ProjectDeveloperContracts_FixedAmount", "\"AgreedAmount\" IS NULL OR \"AgreedAmount\" > 0");
+            });
             entity.Property(x => x.PaymentMode).HasConversion<int>();
             entity.Property(x => x.Percentage).HasColumnType("numeric(5,2)");
             entity.Property(x => x.AgreedAmount).HasColumnType("numeric(18,2)");
@@ -374,9 +381,6 @@ public class KodvianDbContext : DbContext, IDataProtectionKeyContext
             entity.HasIndex(x => x.DeveloperId);
             entity.HasIndex(x => new { x.ProjectId, x.DeveloperId, x.Activo });
             entity.HasIndex(x => new { x.DeveloperId, x.FechaCreacion });
-
-            entity.HasCheckConstraint("CK_ProjectDeveloperContracts_Percentage", "\"Percentage\" IS NULL OR (\"Percentage\" >= 0 AND \"Percentage\" <= 100)");
-            entity.HasCheckConstraint("CK_ProjectDeveloperContracts_FixedAmount", "\"AgreedAmount\" IS NULL OR \"AgreedAmount\" > 0");
 
             entity.HasOne(x => x.Project)
                 .WithMany(x => x.DeveloperContracts)
@@ -517,7 +521,8 @@ public class KodvianDbContext : DbContext, IDataProtectionKeyContext
 
         modelBuilder.Entity<DocumentFile>(entity =>
         {
-            entity.ToTable("DocumentFiles");
+            entity.ToTable("DocumentFiles", table =>
+                table.HasCheckConstraint("CK_DocumentFiles_Owner", "((\"ProjectId\" IS NOT NULL)::int + (\"FinancialMovementId\" IS NOT NULL)::int + (\"DeveloperPaymentId\" IS NOT NULL)::int) = 1"));
             entity.Property(x => x.OriginalFileName).IsRequired().HasMaxLength(260);
             entity.Property(x => x.StoredFileName).IsRequired().HasMaxLength(160);
             entity.Property(x => x.ContentType).IsRequired().HasMaxLength(80);
@@ -528,8 +533,6 @@ public class KodvianDbContext : DbContext, IDataProtectionKeyContext
             entity.HasIndex(x => x.DeveloperPaymentId);
             entity.HasIndex(x => x.UploadedById);
             entity.HasIndex(x => x.Sha256);
-            entity.HasCheckConstraint("CK_DocumentFiles_Owner", "((\"ProjectId\" IS NOT NULL)::int + (\"FinancialMovementId\" IS NOT NULL)::int + (\"DeveloperPaymentId\" IS NOT NULL)::int) = 1");
-
             entity.HasOne(x => x.Project)
                 .WithMany(x => x.Documents)
                 .HasForeignKey(x => x.ProjectId)
@@ -554,6 +557,7 @@ public class KodvianDbContext : DbContext, IDataProtectionKeyContext
         modelBuilder.Entity<ProjectDocument>(entity =>
         {
             entity.ToTable("ProjectDocuments");
+            entity.Property(x => x.FechaActualizacion).IsConcurrencyToken();
             entity.Property(x => x.Type).HasConversion<int>();
             entity.Property(x => x.Title).IsRequired().HasMaxLength(200);
             entity.HasIndex(x => x.ProjectId);

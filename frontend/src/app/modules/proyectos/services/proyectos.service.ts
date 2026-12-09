@@ -77,8 +77,12 @@ export class ProyectosService {
     return this.http.get<ApiResponse<ProjectDriveLink>>(`${this.endpoint}/${id}/drive-link`).pipe(map(r => r.data));
   }
 
-  guardarEnlaceDrive(id: string, googleDriveFolderUrl: string | null): Observable<ProjectDriveLink> {
-    return this.http.put<ApiResponse<ProjectDriveLink>>(`${this.endpoint}/${id}/drive-link`, { googleDriveFolderUrl }).pipe(map(r => r.data));
+  guardarEnlaceDrive(id: string, googleDriveFolderUrl: string | null, expectedUpdatedAt?: string): Observable<ProjectDriveLink> {
+    const payload: { googleDriveFolderUrl: string | null; expectedUpdatedAt?: string } = { googleDriveFolderUrl };
+    if (expectedUpdatedAt) {
+      payload.expectedUpdatedAt = expectedUpdatedAt;
+    }
+    return this.http.put<ApiResponse<ProjectDriveLink>>(`${this.endpoint}/${id}/drive-link`, payload).pipe(map(r => r.data));
   }
 
   obtenerDesarrolladores(): Observable<DesarrolladorExterno[]> {
@@ -166,11 +170,14 @@ export class ProyectosService {
     return this.http.post<ApiResponse<DocumentoProyecto>>(`/api/projects/${projectId}/documents`, formData).pipe(map((r) => r.data));
   }
 
-  subirVersionDocumentoProyecto(projectId: string, documentId: string, payload: { file: File; notes?: string }): Observable<DocumentoProyecto> {
+  subirVersionDocumentoProyecto(projectId: string, documentId: string, payload: { file: File; notes?: string; expectedUpdatedAt?: string }): Observable<DocumentoProyecto> {
     const formData = new FormData();
     formData.append('file', payload.file);
     if (payload.notes?.trim()) {
       formData.append('notes', payload.notes.trim());
+    }
+    if (payload.expectedUpdatedAt) {
+      formData.append('expectedUpdatedAt', payload.expectedUpdatedAt);
     }
 
     return this.http
@@ -184,7 +191,9 @@ export class ProyectosService {
       .pipe(map((r) => r.data));
   }
 
-  eliminarDocumentoProyecto(projectId: string, documentId: string): Observable<void> {
-    return this.http.delete<ApiResponse<unknown>>(`/api/projects/${projectId}/documents/${documentId}`).pipe(map(() => undefined));
+  eliminarDocumentoProyecto(projectId: string, documentId: string, expectedUpdatedAt?: string): Observable<void> {
+    let params = new HttpParams();
+    if (expectedUpdatedAt) params = params.set('expectedUpdatedAt', expectedUpdatedAt);
+    return this.http.delete<ApiResponse<unknown>>(`/api/projects/${projectId}/documents/${documentId}`, { params }).pipe(map(() => undefined));
   }
 }

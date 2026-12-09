@@ -4,7 +4,7 @@ using Microsoft.Extensions.Options;
 
 namespace Kodvian.Core.Infrastructure.Services;
 
-public class LocalFileStorageService : IFileStorageService
+public class LocalFileStorageService : IFileStorageService, IFileStorageHealthCheck
 {
     private readonly string _basePath;
 
@@ -57,6 +57,17 @@ public class LocalFileStorageService : IFileStorageService
         if (File.Exists(fullPath))
         {
             File.Delete(fullPath);
+        }
+
+        return Task.CompletedTask;
+    }
+
+    public Task CheckHealthAsync(CancellationToken cancellationToken = default)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        if (!Directory.Exists(_basePath))
+        {
+            throw new DirectoryNotFoundException($"El directorio de storage no existe: {_basePath}");
         }
 
         return Task.CompletedTask;

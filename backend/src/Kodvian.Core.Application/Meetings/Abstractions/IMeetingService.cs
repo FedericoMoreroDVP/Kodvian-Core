@@ -10,6 +10,6 @@ public interface IMeetingService
     Task<MeetingDto?> GetByIdAsync(Guid userId, bool isAdministrator, Guid id, CancellationToken cancellationToken = default);
     Task<MeetingDto> CreateAsync(Guid userId, bool isAdministrator, MeetingUpsertRequestDto request, CancellationToken cancellationToken = default);
     Task<MeetingDto?> UpdateAsync(Guid userId, bool isAdministrator, Guid id, MeetingUpsertRequestDto request, CancellationToken cancellationToken = default);
-    Task<MeetingDto?> CancelAsync(Guid userId, bool isAdministrator, Guid id, CancellationToken cancellationToken = default);
+    Task<MeetingDto?> CancelAsync(Guid userId, bool isAdministrator, Guid id, CancellationToken cancellationToken = default, DateTime? expectedUpdatedAt = null);
     Task<MeetingLookupsDto> GetLookupsAsync(Guid userId, bool isAdministrator, bool canWrite, CancellationToken cancellationToken = default);
 }

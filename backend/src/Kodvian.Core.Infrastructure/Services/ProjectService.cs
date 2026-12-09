@@ -78,7 +78,8 @@ public class ProjectService : IProjectService
                 StartDate = x.FechaInicio,
                 EstimatedDeliveryDate = x.FechaEntregaEstimada,
                 ProgressPercentage = x.PorcentajeAvance,
-                IsActive = x.Activo
+                IsActive = x.Activo,
+                UpdatedAt = x.FechaActualizacion ?? x.FechaCreacion
             })
             .ToListAsync(cancellationToken);
 
@@ -120,7 +121,11 @@ public class ProjectService : IProjectService
     public async Task<ProjectDriveLinkDto?> GetDriveLinkAsync(Guid id, CancellationToken cancellationToken = default)
     {
         return await _dbContext.Projects.AsNoTracking().Where(x => x.Id == id)
-            .Select(x => new ProjectDriveLinkDto { GoogleDriveFolderUrl = x.GoogleDriveFolderUrl })
+            .Select(x => new ProjectDriveLinkDto
+            {
+                GoogleDriveFolderUrl = x.GoogleDriveFolderUrl,
+                UpdatedAt = x.FechaActualizacion ?? x.FechaCreacion
+            })
             .SingleOrDefaultAsync(cancellationToken);
     }
 
@@ -130,10 +135,15 @@ public class ProjectService : IProjectService
         var project = await _dbContext.Projects.SingleOrDefaultAsync(x => x.Id == id, cancellationToken);
         if (project is null) return null;
 
+        ConcurrencyGuard.EnsureExpectedUpdatedAt(request.ExpectedUpdatedAt, project.FechaActualizacion ?? project.FechaCreacion);
         project.GoogleDriveFolderUrl = link;
         project.FechaActualizacion = DateTime.UtcNow;
         await _dbContext.SaveChangesAsync(cancellationToken);
-        return new ProjectDriveLinkDto { GoogleDriveFolderUrl = link };
+        return new ProjectDriveLinkDto
+        {
+            GoogleDriveFolderUrl = link,
+            UpdatedAt = project.FechaActualizacion
+        };
     }
 
     public async Task<ProjectDetailDto?> UpdateAsync(Guid id, ProjectUpsertRequestDto request, CancellationToken cancellationToken = default)
@@ -145,6 +155,7 @@ public class ProjectService : IProjectService
             return null;
         }
 
+        ConcurrencyGuard.EnsureExpectedUpdatedAt(request.ExpectedUpdatedAt, project.FechaActualizacion ?? project.FechaCreacion);
         await ValidateReferencesAsync(request, cancellationToken, project.ResponsableId);
         var becomingCanceled = project.Estado != ProjectStatus.Cancelado && ParseStatus(request.Status) == ProjectStatus.Cancelado;
         ApplyRequest(project, request);
@@ -228,6 +239,7 @@ public class ProjectService : IProjectService
                 x.Id,
                 x.Title,
                 x.Type,
+                UpdatedAt = x.FechaActualizacion ?? x.FechaCreacion,
                 LatestVersion = x.Versions
                     .Where(v => v.Activo)
                     .OrderByDescending(v => v.VersionNumber)
@@ -257,7 +269,8 @@ public class ProjectService : IProjectService
                 ContentType = x.LatestVersion.ContentType,
                 SizeBytes = x.LatestVersion.SizeBytes,
                 UploadedByName = x.LatestVersion.UploadedByName,
-                UploadedAt = x.LatestVersion.FechaCreacion
+                UploadedAt = x.LatestVersion.FechaCreacion,
+                UpdatedAt = x.UpdatedAt
             })
             .ToListAsync(cancellationToken);
     }
@@ -313,7 +326,23 @@ public class ProjectService : IProjectService
         _dbContext.DocumentFiles.Add(file);
         _dbContext.ProjectDocuments.Add(document);
         _dbContext.ProjectDocumentVersions.Add(version);
-        await _dbContext.SaveChangesAsync(cancellationToken);
+        try
+        {
+            await _dbContext.SaveChangesAsync(cancellationToken);
+        }
+        catch
+        {
+            try
+            {
+                await _fileStorageService.DeleteAsync(storagePath, CancellationToken.None);
+            }
+            catch
+            {
+                // Preserve the original persistence failure.
+            }
+
+            throw;
+        }
 
         return await GetDocumentListItemAsync(projectId, document.Id, cancellationToken)
             ?? throw new ArgumentException("No se pudo crear el documento");
@@ -327,10 +356,12 @@ public class ProjectService : IProjectService
         string contentType,
         byte[] content,
         string? notes,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default,
+        DateTime? expectedUpdatedAt = null)
     {
         await ValidateDocumentUploadAsync(projectId, uploadedById, fileName, contentType, content, cancellationToken);
 
+        await using var transaction = await FinanceWriteScope.BeginAsync(_dbContext, cancellationToken);
         var document = await _dbContext.ProjectDocuments
             .Include(x => x.Versions)
             .FirstOrDefaultAsync(x => x.Id == documentId && x.ProjectId == projectId && x.Activo, cancellationToken);
@@ -340,6 +371,7 @@ public class ProjectService : IProjectService
             throw new ArgumentException("Documento no encontrado");
         }
 
+        ConcurrencyGuard.EnsureExpectedUpdatedAt(expectedUpdatedAt, document.FechaActualizacion ?? document.FechaCreacion);
         var storagePath = await _fileStorageService.SaveAsync(content, ".pdf", cancellationToken);
         var hash = Convert.ToHexString(SHA256.HashData(content)).ToLowerInvariant();
 
@@ -372,7 +404,27 @@ public class ProjectService : IProjectService
 
         _dbContext.DocumentFiles.Add(file);
         _dbContext.ProjectDocumentVersions.Add(version);
-        await _dbContext.SaveChangesAsync(cancellationToken);
+        try
+        {
+            await _dbContext.SaveChangesAsync(cancellationToken);
+            if (transaction is not null)
+            {
+                await transaction.CommitAsync(cancellationToken);
+            }
+        }
+        catch
+        {
+            try
+            {
+                await _fileStorageService.DeleteAsync(storagePath, CancellationToken.None);
+            }
+            catch
+            {
+                // Preserve the original persistence failure.
+            }
+
+            throw;
+        }
 
         return await GetDocumentListItemAsync(projectId, document.Id, cancellationToken)
             ?? throw new ArgumentException("No se pudo crear la versión del documento");
@@ -467,7 +519,12 @@ public class ProjectService : IProjectService
         };
     }
 
-    public async Task<bool> DeleteDocumentAsync(Guid projectId, Guid documentId, Guid deletedById, CancellationToken cancellationToken = default)
+    public async Task<bool> DeleteDocumentAsync(
+        Guid projectId,
+        Guid documentId,
+        Guid deletedById,
+        CancellationToken cancellationToken = default,
+        DateTime? expectedUpdatedAt = null)
     {
         var document = await _dbContext.ProjectDocuments
             .FirstOrDefaultAsync(x => x.Id == documentId && x.ProjectId == projectId && x.Activo, cancellationToken);
@@ -483,6 +540,7 @@ public class ProjectService : IProjectService
             throw new ArgumentException("El usuario actual no existe");
         }
 
+        ConcurrencyGuard.EnsureExpectedUpdatedAt(expectedUpdatedAt, document.FechaActualizacion ?? document.FechaCreacion);
         document.Activo = false;
         document.DeletedAt = DateTime.UtcNow;
         document.DeletedById = deletedById;
@@ -612,7 +670,7 @@ public class ProjectService : IProjectService
             ProgressPercentage = x.PorcentajeAvance,
             IsActive = x.Activo,
             CreatedAt = x.FechaCreacion,
-            UpdatedAt = x.FechaActualizacion
+            UpdatedAt = x.FechaActualizacion ?? x.FechaCreacion
         };
     }
 
@@ -689,6 +747,7 @@ public class ProjectService : IProjectService
                 x.Id,
                 x.Title,
                 x.Type,
+                UpdatedAt = x.FechaActualizacion ?? x.FechaCreacion,
                 LatestVersion = x.Versions
                     .Where(v => v.Activo)
                     .OrderByDescending(v => v.VersionNumber)
@@ -717,7 +776,8 @@ public class ProjectService : IProjectService
                 ContentType = x.LatestVersion.ContentType,
                 SizeBytes = x.LatestVersion.SizeBytes,
                 UploadedByName = x.LatestVersion.UploadedByName,
-                UploadedAt = x.LatestVersion.FechaCreacion
+                UploadedAt = x.LatestVersion.FechaCreacion,
+                UpdatedAt = x.UpdatedAt
             })
             .FirstOrDefaultAsync(cancellationToken);
     }

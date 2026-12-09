@@ -102,7 +102,8 @@ public class MyWorkService : IMyWorkService
                 Priority = x.Prioridad,
                 DueDate = x.FechaVencimiento,
                 Status = x.Estado,
-                x.OrdenKanban
+                x.OrdenKanban,
+                UpdatedAt = x.FechaActualizacion ?? x.FechaCreacion
             })
             .ToListAsync(cancellationToken);
 
@@ -123,7 +124,8 @@ public class MyWorkService : IMyWorkService
                         ResponsibleName = x.ResponsibleName,
                         Priority = x.Priority.ToString(),
                         DueDate = x.DueDate,
-                        KanbanOrder = x.OrdenKanban
+                        KanbanOrder = x.OrdenKanban,
+                        UpdatedAt = x.UpdatedAt
                     })
                     .ToList()
             })
@@ -146,6 +148,7 @@ public class MyWorkService : IMyWorkService
             return null;
         }
 
+        ConcurrencyGuard.EnsureExpectedUpdatedAt(request.ExpectedUpdatedAt, task.FechaActualizacion ?? task.FechaCreacion);
         task.Estado = ParseTaskStatus(request.Status);
         task.OrdenKanban = request.KanbanOrder;
         task.FechaActualizacion = DateTime.UtcNow;
@@ -241,7 +244,8 @@ public class MyWorkService : IMyWorkService
             StartDate = x.FechaInicio,
             EstimatedDeliveryDate = x.FechaEntregaEstimada,
             ProgressPercentage = x.PorcentajeAvance,
-            IsActive = x.Activo
+            IsActive = x.Activo,
+            UpdatedAt = x.FechaActualizacion ?? x.FechaCreacion
         };
     }
 
@@ -263,7 +267,8 @@ public class MyWorkService : IMyWorkService
             EstimatedHours = x.HorasEstimadas,
             RealHours = x.HorasReales,
             KanbanOrder = x.OrdenKanban,
-            IsActive = x.Activo
+            IsActive = x.Activo,
+            UpdatedAt = x.FechaActualizacion ?? x.FechaCreacion
         };
     }
 
@@ -292,7 +297,7 @@ public class MyWorkService : IMyWorkService
             KanbanOrder = x.OrdenKanban,
             IsActive = x.Activo,
             CreatedAt = x.FechaCreacion,
-            UpdatedAt = x.FechaActualizacion
+            UpdatedAt = x.FechaActualizacion ?? x.FechaCreacion
         };
     }
 

@@ -10,4 +10,5 @@ public class TaskKanbanItemDto
     public string Priority { get; set; } = string.Empty;
     public DateOnly? DueDate { get; set; }
     public int KanbanOrder { get; set; }
+    public DateTime? UpdatedAt { get; set; }
 }

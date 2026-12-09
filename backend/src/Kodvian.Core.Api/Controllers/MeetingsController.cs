@@ -68,9 +68,17 @@ public class MeetingsController : ControllerBase
 
     [HttpPatch("{id:guid}/cancel")]
     [Authorize(Policy = "MeetingsCancel")]
-    public async Task<ActionResult<ApiResponseDto<MeetingDto>>> Cancel(Guid id, CancellationToken cancellationToken)
+    public async Task<ActionResult<ApiResponseDto<MeetingDto>>> Cancel(
+        Guid id,
+        [FromBody] MeetingCancelRequestDto? request,
+        CancellationToken cancellationToken)
     {
-        var data = await _meetingService.CancelAsync(GetUserId(), IsAdministrator(), id, cancellationToken);
+        var data = await _meetingService.CancelAsync(
+            GetUserId(),
+            IsAdministrator(),
+            id,
+            cancellationToken,
+            request?.ExpectedUpdatedAt);
         return data is null ? NotFound(ApiResponseDto<MeetingDto>.Fail("Reunión no encontrada")) : Ok(ApiResponseDto<MeetingDto>.Ok(data, "La reunión se canceló correctamente"));
     }
 

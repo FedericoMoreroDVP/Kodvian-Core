@@ -67,7 +67,7 @@ export class MiTrabajoPageComponent implements OnInit {
 
   cambiarEstado(tarea: TareaListado, estado: EstadoTarea): void {
     this.actualizandoId = tarea.id;
-    this.miTrabajoService.actualizarEstadoTarea(tarea.id, estado, tarea.kanbanOrder).subscribe({
+    this.miTrabajoService.actualizarEstadoTarea(tarea.id, estado, tarea.kanbanOrder, tarea.updatedAt).subscribe({
       next: () => {
         this.actualizandoId = null;
         this.snackBar.open('El estado de la tarea se actualizó correctamente', 'Cerrar', { duration: 3000 });

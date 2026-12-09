@@ -13,17 +13,19 @@ Kodvian Core usa EF Core migrations para evolucionar el schema de PostgreSQL.
 
 Las migrations viven en Infrastructure.
 
-`Program.cs` ejecuta:
+En Development, `Program.cs` ejecuta cuando las opciones lo habilitan:
 
 ```csharp
 await dbContext.Database.MigrateAsync();
 ```
 
-Esto aplica migrations pendientes al iniciar la API.
+`Database:ApplyMigrationsOnStartup=true` está habilitado en
+`appsettings.Development.json`. En Production queda deshabilitado por defecto para evitar que
+cada réplica intente migrar el schema durante el arranque.
 
 ## Seeding
 
-Se ejecutan al iniciar:
+Cuando `Database:SeedOnStartup=true`, se ejecutan:
 
 - `DbSeeder.SeedAdminUserAsync`.
 - `DbSeeder.SeedFinancialCategoriesAsync`.
@@ -40,7 +42,8 @@ La migración `20260916205633_UserMultipleRoles` copia `Users.RoleId` a `UserRol
 
 ## Produccion
 
-Fuera de Development, el seed de admin requiere variables seguras:
+En Production el seed no corre por defecto. Para un job controlado de bootstrap se puede habilitar
+temporalmente `Database__SeedOnStartup=true` en una única instancia, con las variables seguras:
 
 - `AuthSeed__AdminEmail`.
 - `AuthSeed__AdminPassword`.
@@ -51,6 +54,35 @@ Tambien requiere JWT productivo valido:
 - `Jwt__Issuer`.
 - `Jwt__Audience`.
 - `Jwt__Key`.
+
+Después del bootstrap hay que volver a dejar `Database__SeedOnStartup=false`.
+
+## Job controlado de migración
+
+Antes de actualizar la API:
+
+1. Crear y verificar un backup de PostgreSQL.
+2. Revisar el SQL o la migration pendiente.
+3. Ejecutar `dotnet ef database update` desde un runner autorizado con acceso a la base y los
+   mismos secretos de diseño/runtime.
+4. Verificar `/healthz/ready` antes de habilitar el tráfico.
+
+Ejemplo desde `backend/`:
+
+```bash
+dotnet ef database update \
+  --project src/Kodvian.Core.Infrastructure \
+  --startup-project src/Kodvian.Core.Api
+```
+
+Para despliegues con mayores requisitos de revisión, generar primero un script idempotente y
+aplicarlo mediante el proceso aprobado de DBA:
+
+```bash
+dotnet ef migrations script --idempotent \
+  --project src/Kodvian.Core.Infrastructure \
+  --startup-project src/Kodvian.Core.Api
+```
 
 ## Cuidados
 
@@ -64,7 +96,7 @@ La migración `20260922161932_FinanceHistoryCurrencies` agrega historial financi
 
 - Revisar migrations antes de deployar si modifican datos o constraints.
 - Evitar cambios destructivos sin plan de migracion.
-- Cuidar startups concurrentes si en el futuro hay multiples replicas.
+- No habilitar migrations o seed automáticos en múltiples réplicas productivas.
 - Mantener seeds idempotentes.
 - No usar credenciales de desarrollo en produccion.
 

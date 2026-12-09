@@ -20,8 +20,10 @@ Controller: `backend/src/Kodvian.Core.Api/Controllers/HealthController.cs`
 
 | Metodo | Ruta | Descripcion |
 |---|---|---|
-| GET | `/api/health` | Health response de API. |
-| GET | `/healthz` | Healthcheck mapeado en `Program.cs` para Railway. |
+| GET | `/api/health` | Readiness de API, PostgreSQL y storage; devuelve 503 si algún check falla. |
+| GET | `/healthz/live` | Liveness del proceso, sin dependencias externas. |
+| GET | `/healthz/ready` | Readiness de PostgreSQL y storage para Railway. |
+| GET | `/healthz` | Alias de liveness por compatibilidad. |
 
 ## Dashboard
 

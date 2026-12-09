@@ -24,7 +24,8 @@ Ruta: `backend/src/Kodvian.Core.Api`
 
 Contiene:
 
-- `Program.cs`: composition root, pipeline HTTP, auth, CORS, Swagger, rate limiting, static files y migrations al startup.
+- `Program.cs`: composition root, pipeline HTTP, auth, CORS, Swagger, rate limiting, static files,
+  healthchecks y migraciones/seed controlados por configuración.
 - `Controllers/**`: endpoints HTTP.
 - `Middleware/ErrorHandlingMiddleware.cs`: manejo centralizado de errores.
 - `Validation/RequestValidation.cs`: utilidades de validacion de request.

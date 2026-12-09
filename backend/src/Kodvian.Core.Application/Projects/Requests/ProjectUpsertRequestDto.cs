@@ -15,4 +15,5 @@ public class ProjectUpsertRequestDto
     public decimal? Budget { get; set; }
     public int ProgressPercentage { get; set; }
     public bool IsActive { get; set; } = true;
+    public DateTime? ExpectedUpdatedAt { get; set; }
 }

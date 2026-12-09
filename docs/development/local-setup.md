@@ -12,9 +12,13 @@
 Prerequisitos actuales:
 
 - PostgreSQL activo en `localhost:5432`.
-- Credenciales por defecto segun `backend/src/Kodvian.Core.Api/appsettings.json`.
+- Una cadena local configurada en `ConnectionStrings__DefaultConnection` o User Secrets.
+- Credenciales de seed configuradas en `AuthSeed__AdminEmail`, `AuthSeed__AdminPassword` y
+  `AuthSeed__AdminFullName`.
 
-La API aplica migrations pendientes al iniciar y ejecuta seeding inicial.
+En Development la API aplica migrations pendientes al iniciar y ejecuta el seeding inicial.
+Los valores se controlan mediante `Database:ApplyMigrationsOnStartup` y
+`Database:SeedOnStartup` en `appsettings.Development.json`.
 
 ## Backend
 
@@ -29,7 +33,8 @@ dotnet run --project src/Kodvian.Core.Api
 La API expone:
 
 - `/api/health`.
-- `/healthz`.
+- `/healthz/live`.
+- `/healthz/ready`.
 - Swagger en Development.
 
 ## Frontend

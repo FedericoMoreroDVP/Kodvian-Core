@@ -213,7 +213,7 @@ export class TareasPageComponent implements OnInit {
     });
   }
 
-  cambiarEstado(id: string, actual: EstadoTarea): void {
+  cambiarEstado(id: string, actual: EstadoTarea, expectedUpdatedAt?: string): void {
     if (!this.canWrite || this.deletingId) return;
     const dialogRef = this.dialog.open(TareaStatusDialogComponent, {
       width: '420px',
@@ -224,7 +224,10 @@ export class TareasPageComponent implements OnInit {
       if (!estado) return;
 
       const order = this.tareas.find(t => t.id === id)?.kanbanOrder ?? 0;
-      this.tareasService.actualizarEstado(id, estado, order).subscribe({
+      const request = expectedUpdatedAt
+        ? this.tareasService.actualizarEstado(id, estado, order, expectedUpdatedAt)
+        : this.tareasService.actualizarEstado(id, estado, order);
+      request.subscribe({
         next: () => {
           this.snackBar.open('El estado de la tarea se actualizó correctamente', 'Cerrar', { duration: 3000 });
           this.cargarDatos();
@@ -265,12 +268,15 @@ export class TareasPageComponent implements OnInit {
     });
   }
 
-  eliminar(id: string, status: EstadoTarea, title: string): void {
+  eliminar(id: string, status: EstadoTarea, title: string, expectedUpdatedAt?: string): void {
     if (!this.canWrite || this.movingId || this.deletingId || status !== 'Cancelada') return;
     if (!confirm(`Eliminar permanentemente "${title}" y todos sus adjuntos? Esta acción no se puede deshacer.`)) return;
 
     this.deletingId = id;
-    this.tareasService.eliminar(id).subscribe({
+    const request = expectedUpdatedAt
+      ? this.tareasService.eliminar(id, expectedUpdatedAt)
+      : this.tareasService.eliminar(id);
+    request.subscribe({
       next: () => {
         this.deletingId = null;
         this.snackBar.open('La tarea cancelada y sus adjuntos se eliminaron permanentemente', 'Cerrar', { duration: 3500 });
@@ -293,7 +299,10 @@ export class TareasPageComponent implements OnInit {
     source.items.splice(sourceIndex, 1);
     target.items.push(item);
     this.movingId = item.id;
-    this.tareasService.actualizarEstado(item.id, target.status, item.kanbanOrder).subscribe({
+    const request = item.updatedAt
+      ? this.tareasService.actualizarEstado(item.id, target.status, item.kanbanOrder, item.updatedAt)
+      : this.tareasService.actualizarEstado(item.id, target.status, item.kanbanOrder);
+    request.subscribe({
       next: () => {
         this.movingId = null;
         this.snackBar.open(`Tarea movida a ${this.mostrarEstado(target.status)}`, 'Cerrar', { duration: 3000 });

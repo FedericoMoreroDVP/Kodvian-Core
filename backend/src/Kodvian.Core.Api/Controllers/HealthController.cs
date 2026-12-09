@@ -1,5 +1,6 @@
 using Kodvian.Core.Application.Common.Models;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.Diagnostics.HealthChecks;
 
 namespace Kodvian.Core.Api.Controllers;
 
@@ -7,9 +8,36 @@ namespace Kodvian.Core.Api.Controllers;
 [Route("api/[controller]")]
 public class HealthController : ControllerBase
 {
-    [HttpGet]
-    public ActionResult<ApiResponseDto<object>> Get()
+    private readonly HealthCheckService _healthCheckService;
+
+    public HealthController(HealthCheckService healthCheckService)
     {
-        return Ok(ApiResponseDto<object>.Ok(new { status = "disponible" }, "Servicio disponible"));
+        _healthCheckService = healthCheckService;
+    }
+
+    [HttpGet]
+    public async Task<ActionResult<ApiResponseDto<object>>> Get(CancellationToken cancellationToken)
+    {
+        var report = await _healthCheckService.CheckHealthAsync(
+            registration => registration.Tags.Contains("ready"),
+            cancellationToken);
+
+        var data = new
+        {
+            status = report.Status.ToString().ToLowerInvariant(),
+            checks = report.Entries.ToDictionary(
+                entry => entry.Key,
+                entry => entry.Value.Status.ToString().ToLowerInvariant())
+        };
+
+        var response = ApiResponseDto<object>.Ok(
+            data,
+            report.Status == HealthStatus.Healthy ? "Servicio disponible" : "Servicio no disponible");
+
+        return StatusCode(
+            report.Status == HealthStatus.Healthy
+                ? StatusCodes.Status200OK
+                : StatusCodes.Status503ServiceUnavailable,
+            response);
     }
 }

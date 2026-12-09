@@ -24,6 +24,7 @@ export interface Reunion {
   /** Synced, Failed o null si la reunión no se sincroniza con Google Calendar. */
   googleSyncStatus?: 'Synced' | 'Failed' | null;
   googleSyncError?: string | null;
+  updatedAt?: string;
 }
 
 export interface ReunionFormulario {
@@ -37,6 +38,7 @@ export interface ReunionFormulario {
   link?: string;
   location?: string;
   participantIds: string[];
+  expectedUpdatedAt?: string;
 }
 
 export interface AgendaFiltros {

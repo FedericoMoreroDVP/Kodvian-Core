@@ -20,6 +20,7 @@ public class MeetingDto
     /// <summary>Synced, Failed o null si la reunión no se sincroniza con Google Calendar.</summary>
     public string? GoogleSyncStatus { get; set; }
     public string? GoogleSyncError { get; set; }
+    public DateTime? UpdatedAt { get; set; }
 }
 
 public class MeetingParticipantDto

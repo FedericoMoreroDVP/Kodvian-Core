@@ -163,10 +163,11 @@ export class ProyectoDevelopersDialogComponent implements OnInit {
       startDate: this.projectDetail.startDate ?? null,
       estimatedDeliveryDate: this.projectDetail.estimatedDeliveryDate ?? null,
       closingDate: this.projectDetail.closingDate ?? null,
-      budget: this.projectDetail.budget ?? null,
-      progressPercentage: this.projectDetail.progressPercentage,
-      isActive: this.projectDetail.isActive
-    };
+       budget: this.projectDetail.budget ?? null,
+       progressPercentage: this.projectDetail.progressPercentage,
+       isActive: this.projectDetail.isActive,
+       expectedUpdatedAt: this.projectDetail.updatedAt
+     };
 
     this.proyectosService.actualizar(this.data.project.id, payload).subscribe({
       next: (project) => {
