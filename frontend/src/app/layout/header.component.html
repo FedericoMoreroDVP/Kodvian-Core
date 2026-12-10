@@ -1,17 +1,94 @@
 <mat-toolbar class="app-header">
-  <button mat-icon-button [attr.aria-label]="menuExpanded ? 'Cerrar menú' : 'Abrir menú'" [attr.title]="menuExpanded ? 'Cerrar menú' : 'Abrir menú'"
-    aria-controls="main-sidenav" [attr.aria-expanded]="menuExpanded" (click)="menuClick.emit()">
-    <mat-icon>menu</mat-icon>
-  </button>
+  <div class="header-left">
+    <button
+      mat-icon-button
+      class="menu-trigger"
+      [attr.aria-label]="menuExpanded ? 'Cerrar menú' : 'Abrir menú'"
+      [attr.title]="menuExpanded ? 'Cerrar menú' : 'Abrir menú'"
+      aria-controls="main-sidenav"
+      [attr.aria-expanded]="menuExpanded"
+      (click)="menuClick.emit()"
+    >
+      <mat-icon aria-hidden="true">menu</mat-icon>
+    </button>
 
-  <div class="title-block">
-    <span class="title">Panel operativo</span>
-    <span class="subtitle">Gestión interna de Kodvian Core</span>
+    <label class="search-box" for="global-search">
+      <mat-icon aria-hidden="true">search</mat-icon>
+      <input
+        id="global-search"
+        type="search"
+        placeholder="Buscar en el panel..."
+        autocomplete="off"
+        [value]="searchQuery"
+        (input)="updateSearch($event)"
+      />
+    </label>
   </div>
 
-  <span class="spacer"></span>
+  <div class="header-actions">
+    <div class="popover-anchor">
+      <button
+        mat-icon-button
+        class="icon-button"
+        type="button"
+        aria-label="Ver notificaciones"
+        [attr.aria-expanded]="notificationsOpen"
+        (click)="toggleNotifications()"
+      >
+        <mat-icon aria-hidden="true">notifications_none</mat-icon>
+        <span class="notification-dot" aria-hidden="true"></span>
+      </button>
 
-  <button mat-icon-button aria-label="Cerrar sesión" title="Cerrar sesión" (click)="logoutClick.emit()">
-    <mat-icon>logout</mat-icon>
-  </button>
+      @if (notificationsOpen) {
+        <div class="popover notification-popover" role="status">
+          <div class="popover-heading">
+            <strong>Notificaciones</strong>
+            <span>Estado actual</span>
+          </div>
+          <div class="notification-item">
+            <mat-icon aria-hidden="true">verified</mat-icon>
+            <span>Tu sesión y los servicios de Kodvian están operativos.</span>
+          </div>
+          <div class="notification-item">
+            <mat-icon aria-hidden="true">sync</mat-icon>
+            <span>El dashboard consulta información actualizada al ingresar.</span>
+          </div>
+        </div>
+      }
+    </div>
+
+    <div class="popover-anchor account-anchor">
+      <button
+        type="button"
+        class="user-menu-toggle"
+        aria-label="Abrir menú de usuario"
+        [attr.aria-expanded]="accountOpen"
+        (click)="toggleAccount()"
+      >
+        <span class="avatar">{{ userInitials }}</span>
+        <span class="topbar-user-copy">
+          <strong>{{ user?.fullName || 'Usuario' }}</strong>
+          <span>{{ userRole }}</span>
+        </span>
+        <mat-icon aria-hidden="true">expand_more</mat-icon>
+      </button>
+
+      @if (accountOpen) {
+        <div class="popover account-popover">
+          <div class="account-summary">
+            <span class="avatar">{{ userInitials }}</span>
+            <span>
+              <strong>{{ user?.fullName || 'Usuario' }}</strong>
+              <small>{{ user?.email || 'Sesión autenticada' }}</small>
+            </span>
+          </div>
+          <div class="account-divider"></div>
+          <button class="account-link" type="button" (click)="cerrarSesion()">
+            <mat-icon aria-hidden="true">logout</mat-icon>
+            Cerrar sesión
+          </button>
+        </div>
+      }
+    </div>
+  </div>
 </mat-toolbar>

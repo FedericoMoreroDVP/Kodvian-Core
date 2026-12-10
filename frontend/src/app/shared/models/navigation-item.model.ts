@@ -3,4 +3,5 @@ export interface NavigationItem {
   icon: string;
   route: string;
   permission?: string;
+  group?: string;
 }

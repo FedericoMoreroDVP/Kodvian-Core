@@ -3,21 +3,33 @@
     <img class="brand-wordmark" src="/assets/branding/kodvian-wordmark.svg" alt="Kodvian solutions, soluciones informáticas" />
   </div>
 
-  <div class="section-title">Panel operativo</div>
-
-  <mat-nav-list>
-    @for (item of items; track item.route) {
-      <a mat-list-item [routerLink]="item.route" routerLinkActive="active-item" (click)="itemSelected.emit()">
-        <mat-icon matListItemIcon>{{ item.icon }}</mat-icon>
-        <span matListItemTitle>{{ item.label }}</span>
-      </a>
+  <nav class="navigation" aria-label="Navegación principal">
+    @for (group of groupedItems; track group.label) {
+      <div class="navigation-group">
+        <div class="section-title">{{ group.label }}</div>
+        <mat-nav-list>
+          @for (item of group.items; track item.route) {
+            <a
+              mat-list-item
+              [routerLink]="item.route"
+              routerLinkActive="active-item"
+              [routerLinkActiveOptions]="{ exact: item.route === '/dashboard' }"
+              [attr.aria-label]="item.label"
+              (click)="itemSelected.emit()"
+            >
+              <mat-icon matListItemIcon aria-hidden="true">{{ item.icon }}</mat-icon>
+              <span matListItemTitle>{{ item.label }}</span>
+            </a>
+          }
+        </mat-nav-list>
+      </div>
     }
-  </mat-nav-list>
+  </nav>
 
   <div class="sidebar-footer">
-    <div class="security-card">
-      <mat-icon aria-hidden="true">verified_user</mat-icon>
-      <span>Operación segura</span>
+    <div class="system-status" aria-label="Estado de servicios: operativo">
+      <span class="status-dot"></span>
+      <span>Servicios operativos</span>
     </div>
 
     @if (user) {
@@ -27,6 +39,7 @@
           <strong>{{ user.fullName }}</strong>
           <small>{{ user.roles.join(' · ') }}</small>
         </span>
+        <mat-icon class="user-more" aria-hidden="true">more_horiz</mat-icon>
       </div>
     }
   </div>

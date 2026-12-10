@@ -4,21 +4,22 @@
 }
 
 .layout-shell mat-sidenav-content {
+  min-width: 0;
   background:
-    radial-gradient(900px 580px at 82% -12%, rgba(83, 101, 124, 0.11), transparent 68%),
-    linear-gradient(180deg, #0d151e 0%, var(--kd-canvas) 54%, #080d13 100%);
+    radial-gradient(900px 580px at 82% -12%, rgba(43, 212, 120, 0.055), transparent 68%),
+    linear-gradient(180deg, #08121a 0%, var(--kd-canvas) 55%, #050b11 100%);
 }
 
 .layout-shell mat-sidenav {
-  width: 300px;
+  width: 252px;
   max-width: 86vw;
-  border-right: 1px solid var(--kd-border-subtle);
+  border-right: 1px solid rgba(180, 226, 208, 0.11);
   background: var(--kd-sidebar);
 }
 
 .content {
-  min-height: calc(100dvh - 68px);
-  padding: 24px 26px 28px;
+  min-height: calc(100dvh - 78px);
+  padding: 22px 28px 34px;
   background: transparent;
 }
 

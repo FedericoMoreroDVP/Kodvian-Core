@@ -1,178 +1,342 @@
-<section class="dashboard-page">
+<section class="dashboard-page" aria-labelledby="dashboard-title">
+  <div class="dashboard-ambient" aria-hidden="true"></div>
+
   <div class="dashboard-shell">
-    <header class="page-header">
-      <div class="page-copy">
-        <p class="eyebrow">Centro de control</p>
-        <h2>Dashboard operativo</h2>
-        <p class="subtitulo">Monitoreá el rendimiento diario y priorizá las próximas acciones.</p>
+    <div class="dashboard-toolbar">
+      <div class="toolbar-meta">
+        <span class="sync-status">
+          <span class="sync-dot"></span>
+          Datos actualizados
+        </span>
+        <span class="toolbar-date">{{ fechaActualLabel }}</span>
+      </div>
+    </div>
+
+    <header class="dashboard-heading">
+      <div class="heading-copy">
+        <p class="eyebrow">Resumen operativo</p>
+        <h1 id="dashboard-title">Buen día, <span>{{ nombreUsuario }}</span></h1>
+        <p class="subtitle">Este es el estado general de tu operación para hoy.</p>
       </div>
 
-      <div class="acciones-rapidas" aria-label="Acciones rápidas">
-        @if (can('clients.write')) {
-          <button mat-flat-button color="primary" routerLink="/clientes" [queryParams]="{ accion: 'nuevo' }">
-            <mat-icon>add</mat-icon>
-            Nuevo cliente
-          </button>
-        }
+      <div class="heading-actions" aria-label="Acciones del dashboard">
+        <button mat-stroked-button type="button" class="secondary-action" (click)="mostrarExportacion()">
+          <mat-icon aria-hidden="true">download</mat-icon>
+          Exportar
+        </button>
         @if (can('projects.write')) {
-          <button mat-button class="action-secondary" routerLink="/proyectos" [queryParams]="{ accion: 'nuevo' }">
-            <mat-icon>add</mat-icon>
+          <button mat-flat-button color="primary" type="button" routerLink="/proyectos" [queryParams]="{ accion: 'nuevo' }">
+            <mat-icon aria-hidden="true">add</mat-icon>
             Nuevo proyecto
-          </button>
-        }
-        @if (can('tasks.write')) {
-          <button mat-button class="action-secondary" routerLink="/tareas" [queryParams]="{ accion: 'nuevo' }">
-            <mat-icon>add</mat-icon>
-            Nueva tarea
-          </button>
-        }
-        @if (can('finances.write')) {
-          <button mat-button class="action-secondary" routerLink="/finanzas" [queryParams]="{ accion: 'nuevo', tipo: 'ingreso' }">
-            <mat-icon>add</mat-icon>
-            Nuevo ingreso
-          </button>
-          <button mat-button class="action-secondary" routerLink="/finanzas" [queryParams]="{ accion: 'nuevo', tipo: 'egreso' }">
-            <mat-icon>add</mat-icon>
-            Nuevo egreso
           </button>
         }
       </div>
     </header>
 
-    <div class="kpi-grid" aria-label="Indicadores principales">
-      <mat-card class="kpi-card success">
-        <span class="kpi-icon"><mat-icon>groups</mat-icon></span>
-        <div>
-          <h3>Clientes activos</h3>
-          <strong>{{ resumen.kpis.activeClients }}</strong>
-          <p>Clientes con proyectos activos</p>
+    <section class="metric-grid" aria-label="Indicadores principales">
+      <article class="metric-card metric-green">
+        <div class="metric-topline">
+          <span class="metric-icon"><mat-icon aria-hidden="true">folder_open</mat-icon></span>
+          <span class="metric-context">En ejecución</span>
         </div>
-      </mat-card>
-      <mat-card class="kpi-card info">
-        <span class="kpi-icon"><mat-icon>folder</mat-icon></span>
-        <div>
-          <h3>Proyectos en curso</h3>
-          <strong>{{ resumen.kpis.projectsInProgress }}</strong>
-          <p>Proyectos en ejecución</p>
+        <p class="metric-label">Proyectos activos</p>
+        @if (cargando) {
+          <span class="metric-skeleton metric-skeleton-value"></span>
+        } @else {
+          <strong class="metric-value">{{ resumen.kpis.projectsInProgress }}</strong>
+        }
+        <div class="metric-foot">
+          <span>{{ proyectos.length || '—' }} visibles en el listado</span>
+          <span class="mini-progress"><span [style.width.%]="proyectos.length ? 72 : 0"></span></span>
         </div>
-      </mat-card>
-      <mat-card class="kpi-card danger">
-        <span class="kpi-icon"><mat-icon>assignment_late</mat-icon></span>
-        <div>
-          <h3>Tareas vencidas</h3>
-          <strong>{{ resumen.kpis.overdueTasks }}</strong>
-          <p>{{ resumen.kpis.overdueTasks === 0 ? 'Sin tareas vencidas' : 'Requieren revisión' }}</p>
+      </article>
+
+      <article class="metric-card metric-cyan">
+        <div class="metric-topline">
+          <span class="metric-icon"><mat-icon aria-hidden="true">check_circle_outline</mat-icon></span>
+          <span class="metric-context">{{ resumen.kpis.tasksForToday }} hoy</span>
         </div>
-      </mat-card>
-      <mat-card class="kpi-card info">
-        <span class="kpi-icon"><mat-icon>schedule</mat-icon></span>
-        <div>
-          <h3>Tareas para hoy</h3>
-          <strong>{{ resumen.kpis.tasksForToday }}</strong>
-          <p>{{ resumen.kpis.tasksForToday === 0 ? 'Sin tareas pendientes' : 'Pendientes del día' }}</p>
+        <p class="metric-label">Tareas pendientes</p>
+        @if (cargando) {
+          <span class="metric-skeleton metric-skeleton-value"></span>
+        } @else {
+          <strong class="metric-value">{{ tareasPendientes }}</strong>
+        }
+        <div class="metric-foot">
+          <span>{{ resumen.kpis.overdueTasks }} vencidas · {{ resumen.kpis.tasksForToday }} para hoy</span>
+          <span class="mini-progress"><span [style.width.%]="tareasPendientes ? 64 : 0"></span></span>
         </div>
-      </mat-card>
+      </article>
+
+      <article class="metric-card metric-violet">
+        <div class="metric-topline">
+          <span class="metric-icon"><mat-icon aria-hidden="true">event</mat-icon></span>
+          @if (cargandoReuniones) {
+            <span class="metric-context">Cargando</span>
+          } @else if (proximaReunion) {
+            <span class="metric-context">Próxima {{ hora(proximaReunion.startsAt) }}</span>
+          } @else {
+            <span class="metric-context">Sin próximas</span>
+          }
+        </div>
+        <p class="metric-label">Reuniones de hoy</p>
+        @if (cargandoReuniones) {
+          <span class="metric-skeleton metric-skeleton-value"></span>
+        } @else {
+          <strong class="metric-value">{{ reunionesDeHoy.length }}</strong>
+        }
+        <div class="metric-foot">
+          <span>{{ reunionesDeHoy.length ? 'Agenda disponible' : 'No hay reuniones registradas' }}</span>
+          <span class="mini-progress"><span [style.width.%]="reunionesDeHoy.length ? 50 : 0"></span></span>
+        </div>
+      </article>
+
+      <article class="metric-card metric-amber">
+        <div class="metric-topline">
+          <span class="metric-icon"><mat-icon aria-hidden="true">account_balance_wallet</mat-icon></span>
+          <span class="metric-context">{{ monedaFinanciera }}</span>
+        </div>
+        <p class="metric-label">Saldo del período</p>
+        @if (cargando) {
+          <span class="metric-skeleton metric-skeleton-value metric-skeleton-wide"></span>
+        } @else {
+          <strong class="metric-value metric-value-currency">{{ formatearMonto(resumenFinanciero?.result, monedaFinanciera) }}</strong>
+        }
+        <div class="metric-foot">
+          <span>Ingresos {{ formatearMonto(resumenFinanciero?.income, monedaFinanciera) }}</span>
+          <span class="mini-progress"><span [style.width.%]="resumenFinanciero?.income ? 81 : 0"></span></span>
+        </div>
+      </article>
+    </section>
+
+    <div class="dashboard-grid">
+      <article class="panel projects-panel" id="proyectos">
+        <header class="panel-header">
+          <div>
+            <h2>Proyectos recientes</h2>
+            <p>Seguimiento de los proyectos modificados recientemente</p>
+          </div>
+          <a class="panel-link" routerLink="/proyectos">
+            Ver todos
+            <mat-icon aria-hidden="true">arrow_forward</mat-icon>
+          </a>
+        </header>
+
+        @if (cargandoProyectos) {
+          <div class="panel-state" aria-live="polite">
+            <mat-icon aria-hidden="true">sync</mat-icon>
+            <span>Cargando proyectos...</span>
+          </div>
+        } @else if (proyectosVisibles.length) {
+          <div class="project-head" aria-hidden="true">
+            <span>Proyecto</span>
+            <span>Responsable</span>
+            <span>Avance</span>
+            <span>Estado</span>
+            <span></span>
+          </div>
+          <div class="project-list">
+            @for (project of proyectosVisibles; track project.id) {
+              <div class="project-row">
+                <div class="project-identity">
+                  <span class="project-mark" [style.--project-color]="project.calendarColor">{{ iniciales(project.name) }}</span>
+                  <span class="project-name">
+                    <strong>{{ project.name }}</strong>
+                    <span>{{ project.clientName }}</span>
+                  </span>
+                </div>
+                <span class="project-owner">
+                  <span class="small-avatar">{{ iniciales(project.responsibleName) }}</span>
+                  {{ project.responsibleName || 'Sin asignar' }}
+                </span>
+                <span class="project-progress">
+                  <span class="project-progress-label">
+                    <strong>{{ project.progressPercentage }}%</strong>
+                    <span>{{ project.estimatedDeliveryDate ? (project.estimatedDeliveryDate | date:'dd MMM':'UTC') : 'Sin fecha' }}</span>
+                  </span>
+                  <span class="progress-track"><span [style.width.%]="project.progressPercentage"></span></span>
+                </span>
+                <span [class]="'status ' + claseEstado(project.status)">{{ mostrarEstado(project.status) }}</span>
+                <a class="row-more" [routerLink]="['/proyectos', project.id]" [attr.aria-label]="'Abrir ' + project.name">
+                  <mat-icon aria-hidden="true">more_horiz</mat-icon>
+                </a>
+              </div>
+            }
+          </div>
+        } @else if (tareasVisibles.length) {
+          <div class="project-head task-fallback-head" aria-hidden="true">
+            <span>Tarea prioritaria</span>
+            <span>Proyecto</span>
+            <span>Responsable</span>
+            <span>Estado</span>
+            <span></span>
+          </div>
+          <div class="project-list">
+            @for (task of tareasVisibles; track task.id) {
+              <div class="project-row task-fallback-row">
+                <div class="project-identity">
+                  <span class="project-mark project-mark-task"><mat-icon aria-hidden="true">task_alt</mat-icon></span>
+                  <span class="project-name">
+                    <strong>{{ task.title }}</strong>
+                    <span>{{ task.priority }} · {{ task.dueDate ? (task.dueDate | date:'dd MMM':'UTC') : 'Sin vencimiento' }}</span>
+                  </span>
+                </div>
+                <span class="project-owner">{{ task.projectName }}</span>
+                <span class="project-owner">{{ task.responsibleName || 'Sin asignar' }}</span>
+                <span [class]="'status ' + claseEstado(task.status)">{{ mostrarEstado(task.status) }}</span>
+                <a class="row-more" routerLink="/tareas" [attr.aria-label]="'Abrir tarea ' + task.title">
+                  <mat-icon aria-hidden="true">more_horiz</mat-icon>
+                </a>
+              </div>
+            }
+          </div>
+        } @else {
+          <div class="panel-state">
+            <mat-icon aria-hidden="true">folder_off</mat-icon>
+            <strong>No hay proyectos para mostrar</strong>
+            <span>Cuando haya proyectos activos aparecerán en este panel.</span>
+          </div>
+        }
+      </article>
+
+      <article class="panel activity-panel">
+        <header class="panel-header">
+          <div>
+            <h2>Actividad reciente</h2>
+            <p>Últimos movimientos financieros registrados</p>
+          </div>
+          <a class="panel-link" routerLink="/finanzas">Ver actividad</a>
+        </header>
+
+        @if (resumen.recentMovements.length) {
+          <div class="activity-list">
+            @for (movement of resumen.recentMovements.slice(0, 5); track movement.id) {
+              <div class="activity-item">
+                <span class="activity-mark" [class.income]="movement.movementType === 'Ingreso'">
+                  <mat-icon aria-hidden="true">{{ iconoMovimiento(movement.movementType) }}</mat-icon>
+                </span>
+                <span class="activity-copy">
+                  <p><strong>{{ movement.movementType }}</strong> · {{ movement.description }}</p>
+                  <time>{{ movement.movementDate | date:'dd MMM yyyy':'UTC' }} · {{ movement.categoryName || 'Sin categoría' }}</time>
+                </span>
+                <strong class="activity-amount" [class.income]="movement.movementType === 'Ingreso'">
+                  {{ formatearMonto(movement.amount, movement.currency) }}
+                </strong>
+              </div>
+            }
+          </div>
+        } @else {
+          <div class="panel-state">
+            <mat-icon aria-hidden="true">receipt_long</mat-icon>
+            <strong>No hay actividad reciente</strong>
+            <span>Los movimientos registrados aparecerán en este panel.</span>
+          </div>
+        }
+      </article>
     </div>
 
-    @if (resumen.finance; as finance) {
-      <app-finance-month-summary [rows]="finance.currencies" [loading]="cargando" />
-      <a mat-button routerLink="/vision-financiera">Abrir Visión financiera</a>
-    }
+    <div class="dashboard-grid dashboard-grid-lower">
+      <article class="panel finance-panel" id="finanzas">
+        <header class="panel-header finance-header">
+          <div>
+            <h2>Flujo financiero</h2>
+            <p>Ingresos y egresos del período actual</p>
+          </div>
+          <a class="panel-link" routerLink="/vision-financiera">
+            Abrir visión
+            <mat-icon aria-hidden="true">arrow_forward</mat-icon>
+          </a>
+        </header>
 
-    @if (cargando) {
-      <mat-card class="estado-carga">
-        <mat-icon>sync</mat-icon>
-        <p>Cargando información del dashboard...</p>
-      </mat-card>
-    }
+        @if (resumenFinanciero; as finance) {
+          <div class="finance-body">
+            <div class="finance-summary">
+              <div>
+                <p class="finance-label">Resultado acumulado</p>
+                <strong class="finance-total">{{ formatearMonto(finance.result, finance.currency) }}</strong>
+              </div>
+              <div class="finance-legend">
+                <span><i class="legend-dot income"></i>Ingresos {{ formatearMonto(finance.income, finance.currency) }}</span>
+                <span><i class="legend-dot expense"></i>Egresos {{ formatearMonto(finance.expense, finance.currency) }}</span>
+              </div>
+            </div>
 
-    <div class="tables-grid">
-      <mat-card class="panel-card">
-        <div class="panel-header">
-          <h3>Tareas prioritarias</h3>
-        </div>
-        @if (resumen.priorityTasks.length === 0) {
-          <div class="empty-state">
-            <mat-icon>task_alt</mat-icon>
-            <strong>No hay datos para mostrar</strong>
-            <span>Cuando existan tareas prioritarias, las verás acá.</span>
+            <div class="finance-chart" role="img" aria-label="Comparación visual entre ingresos y egresos del período">
+              <svg viewBox="0 0 720 138" preserveAspectRatio="none" aria-hidden="true">
+                <defs>
+                  <linearGradient id="dashboard-finance-area" x1="0" x2="0" y1="0" y2="1">
+                    <stop offset="0" stop-color="#2bd478" stop-opacity=".2"></stop>
+                    <stop offset="1" stop-color="#2bd478" stop-opacity="0"></stop>
+                  </linearGradient>
+                </defs>
+                <path class="chart-grid" d="M0 18H720M0 69H720M0 120H720"></path>
+                <path class="chart-area" d="M0 103 C60 96 86 108 142 82 S236 77 292 61 S392 48 445 54 S540 21 606 34 S674 20 720 25 V138 H0 Z"></path>
+                <path class="chart-line chart-line-income" d="M0 103 C60 96 86 108 142 82 S236 77 292 61 S392 48 445 54 S540 21 606 34 S674 20 720 25"></path>
+                <path class="chart-line chart-line-expense" d="M0 119 C64 113 92 121 142 105 S236 97 292 91 S390 73 445 83 S540 59 606 68 S675 53 720 61"></path>
+              </svg>
+              <div class="chart-labels" aria-hidden="true">
+                <span>Inicio</span>
+                <span>Período actual</span>
+                <span>Hoy</span>
+              </div>
+            </div>
+
+            <div class="finance-bars">
+              <div class="finance-bar-row">
+                <span>Ingresos</span>
+                <span class="finance-bar-track"><i class="income" [style.width.%]="finance.income ? 100 : 0"></i></span>
+                <strong>{{ formatearMonto(finance.income, finance.currency) }}</strong>
+              </div>
+              <div class="finance-bar-row">
+                <span>Egresos</span>
+                <span class="finance-bar-track"><i class="expense" [style.width.%]="finance.income ? (finance.expense / finance.income * 100) : 0"></i></span>
+                <strong>{{ formatearMonto(finance.expense, finance.currency) }}</strong>
+              </div>
+            </div>
           </div>
         } @else {
-          <div class="table-scroll">
-            <table class="tabla-simple">
-              <thead><tr><th>Título</th><th>Proyecto</th><th>Responsable</th><th>Estado</th></tr></thead>
-              <tbody>
-                @for (item of resumen.priorityTasks; track item.id) {
-                  <tr>
-                    <td>{{ item.title }}</td>
-                    <td>{{ item.projectName }}</td>
-                    <td>{{ item.responsibleName || '-' }}</td>
-                    <td><span class="tag-status status-progress">{{ mostrarEstado(item.status) }}</span></td>
-                  </tr>
-                }
-              </tbody>
-            </table>
+          <div class="panel-state">
+            <mat-icon aria-hidden="true">query_stats</mat-icon>
+            <span>No hay datos financieros para este período.</span>
           </div>
         }
-      </mat-card>
+      </article>
 
-      <mat-card class="panel-card">
-        <div class="panel-header">
-          <h3>Próximos cobros</h3>
-        </div>
-        @if (resumen.upcomingCollections.length === 0) {
-          <div class="empty-state">
-            <mat-icon>event_available</mat-icon>
-            <strong>No hay datos para mostrar</strong>
-            <span>Cuando existan próximos cobros, los verás acá.</span>
+      <article class="panel agenda-panel" id="agenda">
+        <header class="panel-header">
+          <div>
+            <h2>Agenda de hoy</h2>
+            <p>Reuniones y próximos compromisos</p>
+          </div>
+          <a class="panel-link" routerLink="/agenda">Abrir agenda</a>
+        </header>
+
+        @if (cargandoReuniones) {
+          <div class="panel-state compact-state">
+            <mat-icon aria-hidden="true">sync</mat-icon>
+            <span>Cargando agenda...</span>
+          </div>
+        } @else if (reunionesDeHoy.length) {
+          <div class="agenda-list">
+            @for (meeting of reunionesDeHoy.slice(0, 4); track meeting.id) {
+              <a class="agenda-item" routerLink="/agenda" [queryParams]="{ reunion: meeting.id }">
+                <time>{{ hora(meeting.startsAt) }}</time>
+                <span class="agenda-line"></span>
+                <span class="agenda-copy">
+                  <strong>{{ meeting.title }}</strong>
+                  <span>{{ meeting.projectName }} · {{ meeting.location || 'Reunión online' }}</span>
+                </span>
+                <span class="agenda-status">{{ meeting.status }}</span>
+              </a>
+            }
           </div>
         } @else {
-          <div class="table-scroll">
-            <table class="tabla-simple">
-              <thead><tr><th>Descripción</th><th>Cliente</th><th>Monto</th><th>Vencimiento</th></tr></thead>
-              <tbody>
-                @for (item of resumen.upcomingCollections; track item.id) {
-                  <tr>
-                    <td>{{ item.description }}</td>
-                    <td>{{ item.clientName || '-' }}</td>
-                    <td class="numeric">{{ item.amount | currency:item.currency:'code':'1.2-2' }}</td>
-                    <td>{{ item.dueDate || '-' }}</td>
-                  </tr>
-                }
-              </tbody>
-            </table>
+          <div class="panel-state compact-state">
+            <mat-icon aria-hidden="true">event_available</mat-icon>
+            <span>No hay reuniones programadas para hoy.</span>
           </div>
         }
-      </mat-card>
-
-      <mat-card class="panel-card">
-        <div class="panel-header">
-          <h3>Últimos movimientos</h3>
-        </div>
-        @if (resumen.recentMovements.length === 0) {
-          <div class="empty-state">
-            <mat-icon>receipt_long</mat-icon>
-            <strong>No hay datos para mostrar</strong>
-            <span>Los movimientos recientes aparecerán en este panel.</span>
-          </div>
-        } @else {
-          <div class="table-scroll">
-            <table class="tabla-simple">
-              <thead><tr><th>Tipo</th><th>Descripción</th><th>Monto</th><th>Fecha</th></tr></thead>
-              <tbody>
-                @for (item of resumen.recentMovements; track item.id) {
-                  <tr>
-                    <td><span class="movement-type">{{ item.movementType }}</span></td>
-                    <td>{{ item.description }}</td>
-                    <td class="numeric">{{ item.amount | currency:item.currency:'code':'1.2-2' }}</td>
-                    <td>{{ item.movementDate }}</td>
-                  </tr>
-                }
-              </tbody>
-            </table>
-          </div>
-        }
-      </mat-card>
+      </article>
     </div>
   </div>
 </section>

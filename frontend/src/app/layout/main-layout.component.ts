@@ -1,4 +1,4 @@
-import { Component, inject } from '@angular/core';
+import { Component, HostListener, OnInit, inject } from '@angular/core';
 import { MatSidenavModule } from '@angular/material/sidenav';
 import { Router, RouterOutlet } from '@angular/router';
 
@@ -14,12 +14,17 @@ import { AiQuickLauncherComponent } from './ai-quick-launcher.component';
   templateUrl: './main-layout.component.html',
   styleUrl: './main-layout.component.scss'
 })
-export class MainLayoutComponent {
+export class MainLayoutComponent implements OnInit {
   private readonly authSession = inject(AuthSessionService);
   private readonly router = inject(Router);
 
-  /** El menú arranca oculto y queda oculto entre navegaciones: se abre solo con la hamburguesa. */
-  sidenavOpened = false;
+  sidenavOpened = true;
+  sidenavMode: 'side' | 'over' = 'side';
+  isMobile = false;
+
+  ngOnInit(): void {
+    this.updateSidenavMode();
+  }
 
   toggleSidebar(): void {
     this.sidenavOpened = !this.sidenavOpened;
@@ -30,12 +35,31 @@ export class MainLayoutComponent {
   }
 
   onSidebarItemSelected(): void {
-    this.sidenavOpened = false;
+    if (this.isMobile) {
+      this.sidenavOpened = false;
+    }
   }
 
   cerrarSesion(): void {
     this.authSession.logout().subscribe(() => {
       void this.router.navigate(['/login']);
     });
+  }
+
+  @HostListener('window:resize')
+  onWindowResize(): void {
+    this.updateSidenavMode();
+  }
+
+  private updateSidenavMode(): void {
+    const mobile = window.innerWidth <= 960;
+
+    if (mobile === this.isMobile && this.sidenavMode === (mobile ? 'over' : 'side')) {
+      return;
+    }
+
+    this.isMobile = mobile;
+    this.sidenavMode = mobile ? 'over' : 'side';
+    this.sidenavOpened = !mobile;
   }
 }

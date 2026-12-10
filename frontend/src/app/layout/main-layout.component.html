@@ -1,7 +1,10 @@
-<mat-sidenav-container class="layout-shell" [hasBackdrop]="true">
-  <!-- El menú se abre como panel superpuesto con fondo oscuro y se oculta solo al elegir una opción,
-       al hacer click afuera o con Esc; así el contenido usa siempre todo el ancho. -->
-  <mat-sidenav #sidenav id="main-sidenav" mode="over" [opened]="sidenavOpened" (openedChange)="onOpenedChange($event)"
+<mat-sidenav-container class="layout-shell" [hasBackdrop]="isMobile">
+  <mat-sidenav
+    #sidenav
+    id="main-sidenav"
+    [mode]="sidenavMode"
+    [opened]="sidenavOpened"
+    (openedChange)="onOpenedChange($event)"
     [autoFocus]="'first-tabbable'" aria-label="Menú principal">
     <app-sidebar (itemSelected)="onSidebarItemSelected()"></app-sidebar>
   </mat-sidenav>

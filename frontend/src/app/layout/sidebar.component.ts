@@ -40,4 +40,17 @@ export class SidebarComponent implements OnInit {
 
     return source.slice(0, 2).toUpperCase() || 'KC';
   }
+
+  get groupedItems(): Array<{ label: string; items: NavigationItem[] }> {
+    const groups = new Map<string, NavigationItem[]>();
+
+    for (const item of this.items) {
+      const label = item.group ?? 'General';
+      const groupItems = groups.get(label) ?? [];
+      groupItems.push(item);
+      groups.set(label, groupItems);
+    }
+
+    return [...groups.entries()].map(([label, items]) => ({ label, items }));
+  }
 }
