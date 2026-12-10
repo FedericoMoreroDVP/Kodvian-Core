@@ -1,23 +1,39 @@
 ﻿<mat-card class="tareas-card">
   <div class="header-row hero-block">
-    <div>
-      <p class="eyebrow">Operacion diaria</p>
+    <div class="page-copy">
+      <p class="eyebrow">Operación diaria</p>
       <h2>Tareas</h2>
-      <p class="subtitulo">Gestión operativa diaria</p>
+      <p class="subtitulo">Organizá el trabajo, las prioridades y los vencimientos del equipo.</p>
     </div>
     <div class="acciones-header">
-      <button mat-button [disabled]="!!movingId" [color]="vista === 'lista' ? 'primary' : undefined" (click)="cambiarVista('lista')">Vista de lista</button>
-      <button mat-button [disabled]="!!movingId" [color]="vista === 'kanban' ? 'primary' : undefined" (click)="cambiarVista('kanban')">Vista de tablero</button>
-      @if (canWrite) {
-      <button mat-flat-button color="primary" [disabled]="!!movingId || !projects.length" (click)="abrirNuevaTarea()">
-        <mat-icon>add</mat-icon>
-        Nueva tarea
+      <button mat-button type="button" [disabled]="!!movingId || !!deletingId || cargando" [color]="vista === 'lista' ? 'primary' : undefined" (click)="cambiarVista('lista')">
+        <mat-icon>format_list_bulleted</mat-icon>
+        Lista
       </button>
+      <button mat-button type="button" [disabled]="!!movingId || !!deletingId || cargando" [color]="vista === 'kanban' ? 'primary' : undefined" (click)="cambiarVista('kanban')">
+        <mat-icon>view_kanban</mat-icon>
+        Tablero
+      </button>
+      @if (canWrite) {
+        <button mat-flat-button color="primary" [disabled]="!!movingId || !!deletingId || cargandoLookups || !!errorLookups || !projects.length" (click)="abrirNuevaTarea()">
+          <mat-icon>add</mat-icon>
+          Nueva tarea
+        </button>
+      } @else {
+        <span class="permission-note"><mat-icon>lock</mat-icon>Solo lectura</span>
       }
     </div>
   </div>
 
-  <form [formGroup]="filtrosForm" class="filtros-row">
+  @if (errorLookups) {
+    <div class="inline-alert" role="alert">
+      <mat-icon>warning</mat-icon>
+      <span>{{ errorLookups }}</span>
+      <button mat-button type="button" (click)="cargarLookups()" [disabled]="cargandoLookups">Reintentar</button>
+    </div>
+  }
+
+  <form [formGroup]="filtrosForm" class="filtros-row" (ngSubmit)="aplicarFiltros()" aria-label="Filtros de tareas">
     <mat-form-field appearance="outline">
       <mat-label>Buscar por título</mat-label>
       <input matInput formControlName="search" placeholder="Buscar tarea" />
@@ -78,17 +94,23 @@
     </mat-form-field>
 
     <div class="acciones-filtro">
-      <button mat-flat-button color="primary" type="button" (click)="aplicarFiltros()">Filtrar</button>
-      <button mat-button type="button" (click)="limpiarFiltros()">Limpiar</button>
+      <button mat-flat-button color="primary" type="submit" [disabled]="cargando || !!movingId || !!deletingId">Filtrar</button>
+      <button mat-button type="button" (click)="limpiarFiltros()" [disabled]="cargando || !!movingId || !!deletingId">
+        <mat-icon>restart_alt</mat-icon>
+        Limpiar
+      </button>
     </div>
   </form>
 
   @if (vista === 'lista') {
-    <div class="tabla-wrapper">
+    <div class="tabla-wrapper" [attr.aria-busy]="cargando || !!movingId || !!deletingId">
       <table mat-table [dataSource]="tareas" class="tabla-tareas">
         <ng-container matColumnDef="title">
           <th mat-header-cell *matHeaderCellDef>Título</th>
-          <td mat-cell *matCellDef="let row">{{ row.title }}</td>
+          <td mat-cell *matCellDef="let row">
+            <div class="task-title">{{ row.title }}</div>
+            @if (!row.isActive) { <small class="inactive-label">Inactiva</small> }
+          </td>
         </ng-container>
 
         <ng-container matColumnDef="project">
@@ -101,29 +123,51 @@
           <td mat-cell *matCellDef="let row">{{ row.developerName || row.responsibleName || '-' }}</td>
         </ng-container>
 
-          <ng-container matColumnDef="status">
-            <th mat-header-cell *matHeaderCellDef>Estado</th>
-            <td mat-cell *matCellDef="let row"><span class="tag-status">{{ mostrarEstado(row.status) }}</span></td>
-          </ng-container>
+        <ng-container matColumnDef="status">
+          <th mat-header-cell *matHeaderCellDef>Estado</th>
+          <td mat-cell *matCellDef="let row">
+            <span class="tag-status" [class.status-pending]="row.status === 'Pendiente'" [class.status-progress]="row.status === 'EnCurso'" [class.status-blocked]="row.status === 'Bloqueada'" [class.status-finished]="row.status === 'Finalizada'" [class.status-cancelled]="row.status === 'Cancelada'">{{ mostrarEstado(row.status) }}</span>
+          </td>
+        </ng-container>
 
-          <ng-container matColumnDef="priority">
-            <th mat-header-cell *matHeaderCellDef>Prioridad</th>
-            <td mat-cell *matCellDef="let row"><span class="tag-priority">{{ row.priority }}</span></td>
-          </ng-container>
+        <ng-container matColumnDef="priority">
+          <th mat-header-cell *matHeaderCellDef>Prioridad</th>
+          <td mat-cell *matCellDef="let row">
+            <span class="tag-priority" [class.priority-low]="row.priority === 'Baja'" [class.priority-medium]="row.priority === 'Media'" [class.priority-high]="row.priority === 'Alta'" [class.priority-urgent]="row.priority === 'Urgente'">{{ row.priority }}</span>
+          </td>
+        </ng-container>
 
         <ng-container matColumnDef="dueDate">
           <th mat-header-cell *matHeaderCellDef>Fecha de vencimiento</th>
-          <td mat-cell *matCellDef="let row">{{ row.dueDate || '-' }}</td>
+          <td mat-cell *matCellDef="let row">
+            <span class="due-date" [class.overdue]="estaVencida(row.dueDate, row.status)">
+              {{ mostrarFecha(row.dueDate) }}
+            </span>
+          </td>
         </ng-container>
 
         <ng-container matColumnDef="actions">
           <th mat-header-cell *matHeaderCellDef>Acciones</th>
           <td mat-cell *matCellDef="let row" class="acciones-row">
-            <button mat-button class="table-action" type="button" (click)="verDetalle(row.id)">Ver detalle</button>
+            <button mat-button class="table-action" type="button" (click)="verDetalle(row.id)" [disabled]="!!detalleCargandoId || !!movingId || !!deletingId || cargando">
+              <mat-icon>visibility</mat-icon>
+              {{ detalleCargandoId === row.id ? 'Cargando...' : 'Ver' }}
+            </button>
             @if (canWrite) {
-              <button mat-button class="table-action" type="button" [disabled]="!!deletingId" (click)="editar(row.id)">Editar</button>
-              <button mat-button class="table-action" type="button" [disabled]="!!deletingId" (click)="cambiarEstado(row.id, row.status, row.updatedAt)">Cambiar estado</button>
-              @if (row.status === 'Cancelada') { <button mat-button class="table-action" type="button" [disabled]="!!deletingId" (click)="eliminar(row.id, row.status, row.title, row.updatedAt)">Eliminar</button> }
+              <button mat-button class="table-action" type="button" [disabled]="!!detalleCargandoId || !!estadoCargandoId || !!movingId || !!deletingId || cargando" (click)="editar(row.id)">
+                <mat-icon>edit</mat-icon>
+                Editar
+              </button>
+              <button mat-button class="table-action" type="button" [disabled]="!!detalleCargandoId || !!estadoCargandoId || !!movingId || !!deletingId || cargando" (click)="cambiarEstado(row.id, row.status, row.updatedAt)">
+                <mat-icon>swap_vert</mat-icon>
+                Estado
+              </button>
+              @if (row.status === 'Cancelada') {
+                <button mat-button class="table-action danger" type="button" [disabled]="!!detalleCargandoId || !!estadoCargandoId || !!movingId || !!deletingId || cargando" (click)="eliminar(row.id, row.status, row.title, row.updatedAt)">
+                  <mat-icon>delete</mat-icon>
+                  Eliminar
+                </button>
+              }
             }
           </td>
         </ng-container>
@@ -132,46 +176,87 @@
         <tr mat-row *matRowDef="let row; columns: columnas"></tr>
       </table>
 
-      @if (!cargando && tareas.length === 0) {
-        <div class="sin-resultados">No se encontraron resultados</div>
+      @if (errorCarga) {
+        <div class="table-state error-state" role="alert">
+          <mat-icon>cloud_off</mat-icon>
+          <strong>No pudimos cargar las tareas</strong>
+          <small>{{ errorCarga }}</small>
+          <button mat-stroked-button type="button" (click)="cargarDatos()" [disabled]="cargando">Reintentar</button>
+        </div>
+      } @else if (cargando) {
+        <div class="table-state" role="status">
+          <mat-icon>sync</mat-icon>
+          <strong>Cargando tareas...</strong>
+        </div>
+      } @else if (tareas.length === 0) {
+        <div class="table-state">
+          <mat-icon>task_alt</mat-icon>
+          <strong>No se encontraron tareas</strong>
+          <small>Probá con otros filtros o limpiá la búsqueda actual.</small>
+        </div>
       }
     </div>
 
-    <mat-paginator [length]="total" [pageSize]="pageSize" [pageIndex]="pageNumber - 1" [pageSizeOptions]="[10, 20, 50]" (page)="cambiarPagina($event)"></mat-paginator>
+    <mat-paginator [length]="total" [pageSize]="pageSize" [pageIndex]="pageNumber - 1" [pageSizeOptions]="[10, 20, 50]" [disabled]="cargando || !!movingId || !!deletingId" (page)="cambiarPagina($event)"></mat-paginator>
   } @else {
-    @if (canWrite) { <p class="drag-hint">Haz clic sobre una tarjeta y arrástrala manteniendo presionado el botón del mouse. En pantallas táctiles, mantén presionada la tarjeta antes de moverla.</p> }
-    <div class="kanban-grid" cdkDropListGroup>
-      @for (column of kanban; track column.status) {
-        <section class="kanban-col" [class.completed-column]="column.status === 'Finalizada'" cdkDropList [cdkDropListData]="column" [cdkDropListSortingDisabled]="true" [cdkDropListDisabled]="!canWrite || !!movingId || !!deletingId || cargando" (cdkDropListDropped)="moverTarjeta($event)">
-          <h3>{{ mostrarEstado(column.status) }}</h3>
-          @if (column.items.length === 0) {
-            <p class="vacio">Sin tareas</p>
-          }
-          @for (item of itemsForColumn(column); track item.id) {
-            <article class="kanban-card" [class.compact-card]="column.status === 'Finalizada'" cdkDrag [cdkDragData]="item" [cdkDragStartDelay]="{ mouse: 0, touch: 300 }" [cdkDragDisabled]="!canWrite || !!movingId || !!deletingId || cargando" [class.saving]="movingId === item.id || deletingId === item.id" [attr.aria-busy]="movingId === item.id || deletingId === item.id">
-              <strong>{{ item.title }}</strong>
-              <span>{{ item.projectName }}</span>
-              @if (column.status !== 'Finalizada') {
-                <small>Desarrollador: {{ item.developerName || item.responsibleName || '-' }}</small>
-                <small>Prioridad: <span class="tag-priority">{{ item.priority }}</span></small>
-                <small>Vence: {{ item.dueDate || '-' }}</small>
-              }
-               @if (movingId === item.id) { <small role="status">Guardando cambio…</small> }
-               @if (deletingId === item.id) { <small role="status">Eliminando permanentemente…</small> }
-              <div class="kanban-actions" (mousedown)="$event.stopPropagation()" (touchstart)="$event.stopPropagation()">
-                <button mat-button type="button" (click)="verDetalle(item.id)">Ver detalle</button>
-                @if (canWrite) {
-                  <button mat-button type="button" [disabled]="!!movingId || !!deletingId" (click)="editar(item.id)">Editar</button>
-                   @if (column.status === 'Cancelada') { <button mat-button type="button" [disabled]="!!movingId || !!deletingId" (click)="eliminar(item.id, column.status, item.title, item.updatedAt)">Eliminar</button> }
+    @if (errorCarga) {
+      <div class="table-state error-state" role="alert">
+        <mat-icon>cloud_off</mat-icon>
+        <strong>No pudimos cargar el tablero</strong>
+        <small>{{ errorCarga }}</small>
+        <button mat-stroked-button type="button" (click)="cargarDatos()" [disabled]="cargando">Reintentar</button>
+      </div>
+    } @else if (cargando) {
+      <div class="table-state" role="status">
+        <mat-icon>sync</mat-icon>
+        <strong>Cargando tablero...</strong>
+      </div>
+    } @else if (kanban.length === 0) {
+      <div class="table-state">
+        <mat-icon>view_kanban</mat-icon>
+        <strong>No hay tareas para mostrar</strong>
+        <small>Probá con otros filtros o limpiá la búsqueda actual.</small>
+      </div>
+    } @else {
+      @if (canWrite) { <p class="drag-hint">Arrastrá una tarjeta para cambiarla de estado. En pantallas táctiles, mantené presionada la tarjeta antes de moverla.</p> }
+      <div class="kanban-grid" cdkDropListGroup>
+        @for (column of kanban; track column.status) {
+          <section class="kanban-col" [class.completed-column]="column.status === 'Finalizada'" [class.cancelled-column]="column.status === 'Cancelada'" cdkDropList [cdkDropListData]="column" [cdkDropListSortingDisabled]="true" [cdkDropListDisabled]="!canWrite || !!movingId || !!deletingId || !!detalleCargandoId || !!estadoCargandoId || cargando" (cdkDropListDropped)="moverTarjeta($event)">
+            <div class="column-heading">
+              <h3>{{ mostrarEstado(column.status) }}</h3>
+              <span>{{ column.items.length }}</span>
+            </div>
+            @if (column.items.length === 0) {
+              <p class="vacio">Sin tareas</p>
+            }
+            @for (item of itemsForColumn(column); track item.id) {
+              <article class="kanban-card" [class.compact-card]="column.status === 'Finalizada'" cdkDrag [cdkDragData]="item" [cdkDragStartDelay]="{ mouse: 0, touch: 300 }" [cdkDragDisabled]="!canWrite || !!movingId || !!deletingId || !!detalleCargandoId || !!estadoCargandoId || cargando" [class.saving]="movingId === item.id || deletingId === item.id" [attr.aria-busy]="movingId === item.id || deletingId === item.id">
+                <strong>{{ item.title }}</strong>
+                <span class="card-project">{{ item.projectName }}</span>
+                @if (column.status !== 'Finalizada') {
+                  <small>Desarrollador: {{ item.developerName || item.responsibleName || 'Sin asignar' }}</small>
+                  <small class="card-priority">Prioridad: <span class="tag-priority" [class.priority-low]="item.priority === 'Baja'" [class.priority-medium]="item.priority === 'Media'" [class.priority-high]="item.priority === 'Alta'" [class.priority-urgent]="item.priority === 'Urgente'">{{ item.priority }}</span></small>
+                  <small [class.overdue]="estaVencida(item.dueDate, column.status)">Vence: {{ mostrarFecha(item.dueDate) }}</small>
                 }
-              </div>
-            </article>
-          }
-          @if (column.status === 'Finalizada' && column.items.length > completedCardLimit) {
-            <button mat-button type="button" class="history-button" (click)="openCompletedHistory()">Ver historial ({{ column.items.length - completedCardLimit }})</button>
-          }
-        </section>
-      }
-    </div>
+                @if (movingId === item.id) { <small role="status">Guardando cambio...</small> }
+                @if (deletingId === item.id) { <small role="status">Eliminando permanentemente...</small> }
+                <div class="kanban-actions" (mousedown)="$event.stopPropagation()" (touchstart)="$event.stopPropagation()">
+                  <button mat-button type="button" (click)="verDetalle(item.id)" [disabled]="!!detalleCargandoId || !!movingId || !!deletingId || cargando">
+                    {{ detalleCargandoId === item.id ? 'Cargando...' : 'Ver' }}
+                  </button>
+                  @if (canWrite) {
+                    <button mat-button type="button" [disabled]="!!movingId || !!deletingId || !!detalleCargandoId || !!estadoCargandoId || cargando" (click)="editar(item.id)">Editar</button>
+                    @if (column.status === 'Cancelada') { <button mat-button class="danger" type="button" [disabled]="!!movingId || !!deletingId || !!detalleCargandoId || !!estadoCargandoId || cargando" (click)="eliminar(item.id, column.status, item.title, item.updatedAt)">Eliminar</button> }
+                  }
+                </div>
+              </article>
+            }
+            @if (column.status === 'Finalizada' && column.items.length > completedCardLimit) {
+              <button mat-button type="button" class="history-button" [disabled]="!!movingId || !!deletingId || cargando" (click)="openCompletedHistory()">Ver historial ({{ column.items.length - completedCardLimit }})</button>
+            }
+          </section>
+        }
+      </div>
+    }
   }
 </mat-card>

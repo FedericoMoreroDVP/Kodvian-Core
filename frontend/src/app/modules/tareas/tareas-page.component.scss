@@ -2,6 +2,7 @@
 @use '../../shared/styles/table-common' as table;
 
 .tareas-card {
+  padding: 14px;
   border-radius: 16px;
   border: 1px solid var(--kd-border-subtle);
   background: linear-gradient(180deg, rgba(17, 26, 36, 0.94), rgba(13, 21, 30, 0.98));
@@ -37,7 +38,29 @@ h2 {
 }
 
 .subtitulo {
+  margin: 0;
   color: var(--text-300);
+  line-height: 1.5;
+}
+
+.permission-note {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 42px;
+  padding-inline: 12px;
+  border: 1px solid var(--kd-border-subtle);
+  border-radius: 999px;
+  color: var(--kd-text-muted);
+  background: rgba(255, 255, 255, 0.025);
+  font-size: 12px;
+  font-weight: 650;
+
+  mat-icon {
+    width: 17px;
+    height: 17px;
+    font-size: 17px;
+  }
 }
 
 .acciones-header {
@@ -113,17 +136,115 @@ h2 {
 
 .tabla-tareas {
   width: 100%;
+  min-width: 1080px;
+  background: transparent !important;
+  --mat-table-background-color: transparent;
+  --mat-table-row-item-container-color: transparent;
+}
+
+.tabla-wrapper {
+  position: relative;
+  overflow: auto;
+  border: 1px solid var(--kd-border-subtle);
+  border-radius: 14px;
+  background: rgba(11, 17, 24, 0.52);
+}
+
+:host ::ng-deep .mat-column-title {
+  min-width: 220px;
+}
+
+:host ::ng-deep .mat-column-project,
+:host ::ng-deep .mat-column-developer {
+  min-width: 150px;
+}
+
+:host ::ng-deep .mat-column-status,
+:host ::ng-deep .mat-column-priority,
+:host ::ng-deep .mat-column-dueDate {
+  min-width: 128px;
+}
+
+:host ::ng-deep .mat-column-actions {
+  min-width: 270px;
+  text-align: right;
 }
 
 .tag-status,
 .tag-priority {
-  display: inline-block;
-  padding: 4px 8px;
-  border-radius: 999px;
-  border: 1px solid var(--kd-border-strong);
+  display: inline-flex;
+  align-items: center;
+  min-height: 24px;
+  padding: 3px 9px;
+  border-radius: var(--kd-radius-pill);
+  border: 1px solid rgba(130, 144, 160, 0.28);
   color: var(--kd-text-secondary);
-  background: rgba(22, 33, 45, 0.72);
+  background: rgba(130, 144, 160, 0.09);
   font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+}
+
+.tag-status.status-pending,
+.tag-status.status-progress,
+.tag-priority.priority-medium {
+  color: #8fc7ff;
+  border-color: rgba(96, 165, 250, 0.32);
+  background: rgba(96, 165, 250, 0.1);
+}
+
+.tag-status.status-progress {
+  color: #73dda1;
+  border-color: rgba(53, 201, 121, 0.32);
+  background: rgba(53, 201, 121, 0.1);
+}
+
+.tag-status.status-blocked,
+.tag-priority.priority-high {
+  color: #f2cb82;
+  border-color: rgba(242, 184, 75, 0.34);
+  background: rgba(242, 184, 75, 0.12);
+}
+
+.tag-status.status-finished,
+.tag-status.status-cancelled,
+.tag-priority.priority-low {
+  color: var(--kd-text-secondary);
+  border-color: rgba(130, 144, 160, 0.28);
+  background: rgba(130, 144, 160, 0.09);
+}
+
+.tag-priority.priority-urgent {
+  color: #ffabb0;
+  border-color: rgba(239, 98, 107, 0.34);
+  background: rgba(239, 98, 107, 0.12);
+}
+
+.task-title {
+  color: var(--kd-text-primary);
+  font-weight: 700;
+}
+
+.inactive-label {
+  display: block;
+  margin-top: 3px;
+  color: var(--kd-text-muted);
+  font-size: 11px;
+}
+
+.due-date {
+  color: var(--kd-text-secondary);
+  white-space: nowrap;
+}
+
+.overdue {
+  color: #ffabb0 !important;
+  font-weight: 700;
+}
+
+.error {
+  color: var(--kd-danger);
 }
 
 .kanban-grid {
@@ -139,11 +260,43 @@ h2 {
   border-radius: 12px;
   padding: 10px;
   min-height: 240px;
+  transition: border-color 160ms ease, box-shadow 160ms ease;
+
+  &.completed-column {
+    border-color: rgba(130, 144, 160, 0.34);
+  }
+
+  &.cancelled-column {
+    border-color: rgba(239, 98, 107, 0.28);
+  }
+}
+
+.column-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 10px;
 
   h3 {
-    margin: 0 0 8px;
+    margin: 0;
     font-size: 16px;
     color: var(--kd-text-primary);
+  }
+
+  > span {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 24px;
+    height: 24px;
+    padding-inline: 5px;
+    border: 1px solid var(--kd-border-subtle);
+    border-radius: 999px;
+    color: var(--kd-text-secondary);
+    background: rgba(255, 255, 255, 0.035);
+    font-size: 11px;
+    font-weight: 700;
   }
 }
 
@@ -162,16 +315,139 @@ h2 {
   small {
     color: var(--text-100);
   }
+
+  strong {
+    line-height: 1.35;
+  }
+
+  small {
+    color: var(--kd-text-secondary);
+    line-height: 1.35;
+  }
+
+  .card-project {
+    color: var(--kd-text-secondary);
+    font-size: 12px;
+  }
+
+  .card-priority {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+  }
 }
 
 .kanban-actions {
   display: flex;
+  align-items: center;
   justify-content: flex-end;
+  gap: 4px;
+  margin-top: 4px;
+
+  button {
+    min-height: 30px;
+    padding-inline: 8px;
+    border: 1px solid transparent;
+    border-radius: 8px;
+    color: var(--kd-text-secondary);
+    font-size: 12px;
+    font-weight: 650;
+
+    &:hover {
+      border-color: var(--kd-border-subtle);
+      color: var(--kd-text-primary);
+      background: rgba(255, 255, 255, 0.04);
+    }
+  }
 }
 
 .vacio,
 .sin-resultados {
+  padding: 18px 8px;
   color: var(--kd-text-secondary);
+  font-size: 12px;
+  text-align: center;
+}
+
+.drag-hint {
+  margin: 4px 0 12px;
+  color: var(--kd-text-muted);
+  font-size: 13px;
+}
+
+.inline-alert {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0 0 14px;
+  padding: 10px 12px;
+  border: 1px solid rgba(242, 184, 75, 0.32);
+  border-radius: 10px;
+  color: #f2cb82;
+  background: rgba(242, 184, 75, 0.08);
+  font-size: 13px;
+
+  span {
+    flex: 1;
+  }
+
+  mat-icon {
+    width: 18px;
+    height: 18px;
+    font-size: 18px;
+  }
+
+  button {
+    color: #f2cb82;
+  }
+}
+
+.table-state {
+  min-height: 180px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 28px;
+  text-align: center;
+  color: var(--kd-text-secondary);
+
+  mat-icon {
+    width: 44px;
+    height: 44px;
+    color: var(--kd-text-muted);
+    font-size: 44px;
+  }
+
+  strong {
+    color: var(--kd-text-primary);
+    font-size: 16px;
+    font-weight: 650;
+  }
+
+  small {
+    max-width: 320px;
+    color: var(--kd-text-secondary);
+    font-size: 13px;
+    line-height: 1.5;
+  }
+
+  button {
+    margin-top: 6px;
+    border-color: var(--kd-border-strong);
+    color: var(--kd-text-primary);
+  }
+}
+
+.error-state {
+  mat-icon {
+    color: var(--kd-danger);
+  }
+}
+
+.danger {
+  color: #ffabb0 !important;
 }
 
 :host ::ng-deep .mat-mdc-form-field .mdc-notched-outline__leading,
@@ -236,26 +512,6 @@ h2 {
   color: var(--text-100);
 }
 
-@media (max-width: 1200px) {
-  .filtros-row {
-    grid-template-columns: 1fr;
-  }
-
-  .header-row {
-    flex-direction: column;
-    align-items: stretch;
-  }
-
-  .kanban-grid {
-    grid-template-columns: repeat(2, minmax(210px, 1fr));
-  }
-}
-
-@media (max-width: 760px) {
-  .kanban-grid {
-    grid-template-columns: 1fr;
-  }
-}
 .kanban-card:not(.cdk-drag-disabled) {
   cursor: grab;
   user-select: none;
@@ -275,10 +531,102 @@ h2 {
   .kanban-actions button { min-height: 28px; padding-inline: 6px; font-size: 12px; }
 }
 
-.history-button { width: 100%; margin-top: 4px; color: var(--brand-300); }
+.history-button {
+  width: 100%;
+  margin-top: 4px;
+  color: var(--brand-300);
+  border: 1px solid rgba(81, 205, 103, 0.28);
+  border-radius: 8px;
+  background: rgba(24, 52, 33, 0.28);
+}
 .kanban-card.cdk-drag-dragging { cursor: grabbing; }
 .kanban-card.saving { opacity: .65; }
 .kanban-col.cdk-drop-list-receiving, .kanban-col.cdk-drop-list-dragging { outline: 2px solid #18bd75; outline-offset: -2px; }
 .cdk-drag-placeholder { opacity: .25; }
 .cdk-drag-preview { box-sizing: border-box; box-shadow: 0 10px 25px #0006; }
-.drag-hint { font-size: 13px; opacity: .8; }
+
+:host ::ng-deep .mat-mdc-button:disabled,
+:host ::ng-deep .mat-mdc-icon-button:disabled {
+  opacity: 0.55;
+}
+
+@media (max-width: 1200px) {
+  .filtros-row {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .header-row {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .kanban-grid {
+    grid-template-columns: repeat(2, minmax(210px, 1fr));
+  }
+
+  .acciones-filtro {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (max-width: 760px) {
+  .tareas-card {
+    padding: 10px;
+  }
+
+  .header-row {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .acciones-header {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+
+    button,
+    .permission-note {
+      justify-content: center;
+    }
+
+    button[mat-flat-button],
+    .permission-note {
+      grid-column: 1 / -1;
+    }
+  }
+
+  .inline-alert {
+    align-items: flex-start;
+    flex-wrap: wrap;
+
+    span {
+      flex: 1 1 calc(100% - 34px);
+    }
+
+    button {
+      margin-left: 28px;
+    }
+  }
+
+  .filtros-row {
+    grid-template-columns: 1fr;
+  }
+
+  .acciones-filtro {
+    display: grid;
+    grid-column: auto;
+    grid-template-columns: 1fr;
+
+    button {
+      width: 100%;
+      justify-content: center;
+    }
+  }
+
+  .kanban-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .tabla-tareas {
+    min-width: 980px;
+  }
+}

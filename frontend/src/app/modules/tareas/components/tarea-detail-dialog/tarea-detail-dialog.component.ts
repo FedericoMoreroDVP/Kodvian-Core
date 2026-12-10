@@ -4,6 +4,7 @@ import { AuthSessionService } from '../../../../core/auth/auth-session.service';
 import { TareaAttachmentsComponent } from '../tarea-attachments/tarea-attachments.component';
 import { MatButtonModule } from '@angular/material/button';
 
+import { parseIsoDate } from '../../../../core/date.utils';
 import { TareaDetalle } from '../../models/tareas.models';
 
 @Component({
@@ -27,6 +28,30 @@ export class TareaDetailDialogComponent {
 
   valor(texto?: string | number | null): string {
     return texto === null || texto === undefined || texto === '' ? '-' : String(texto);
+  }
+
+  mostrarFecha(fecha?: string | null): string {
+    if (!fecha) return '-';
+    const date = parseIsoDate(fecha.split('T')[0]);
+    if (!date) return fecha;
+    return `${String(date.getDate()).padStart(2, '0')}/${String(date.getMonth() + 1).padStart(2, '0')}/${date.getFullYear()}`;
+  }
+
+  mostrarFechaHora(fecha?: string | null): string {
+    if (!fecha) return '-';
+    const date = new Date(fecha);
+    if (Number.isNaN(date.getTime())) return this.mostrarFecha(fecha);
+    return new Intl.DateTimeFormat('es-AR', {
+      day: '2-digit',
+      month: '2-digit',
+      year: 'numeric',
+      hour: '2-digit',
+      minute: '2-digit'
+    }).format(date);
+  }
+
+  mostrarHoras(horas?: number | null): string {
+    return horas === null || horas === undefined ? '-' : `${horas} h`;
   }
 
   mostrarEstado(estado: string): string {

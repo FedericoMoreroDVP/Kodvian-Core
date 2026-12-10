@@ -50,7 +50,7 @@ export class TareaFormDialogComponent {
 
   readonly form = this.fb.group({
     projectId: ['', [Validators.required]],
-    title: ['', [Validators.required, Validators.maxLength(200)]],
+    title: ['', [Validators.required, Validators.maxLength(200), nonBlankValidator()]],
     description: ['', [Validators.maxLength(2000)]],
     developerId: [''],
     status: ['Pendiente' as EstadoTarea, [Validators.required]],
@@ -98,8 +98,8 @@ export class TareaFormDialogComponent {
     const raw = this.form.getRawValue();
     const payload = {
       projectId: raw.projectId,
-      title: raw.title,
-      description: raw.description || undefined,
+      title: raw.title?.trim() ?? '',
+      description: raw.description?.trim() || undefined,
       developerId: raw.developerId || null,
       responsibleId: this.data.tarea?.responsibleId ?? null,
       status: raw.status,
@@ -109,10 +109,10 @@ export class TareaFormDialogComponent {
       finishedDate: formatDateToIso(raw.finishedDate),
       estimatedHours: raw.estimatedHours,
       realHours: raw.realHours,
-       kanbanOrder: raw.kanbanOrder ?? 0,
-       isActive: !!raw.isActive,
-       expectedUpdatedAt: this.data.tarea?.updatedAt
-     } as TareaFormulario;
+      kanbanOrder: raw.kanbanOrder ?? 0,
+      isActive: !!raw.isActive,
+      expectedUpdatedAt: this.data.tarea?.updatedAt
+    } as TareaFormulario;
     this.saving = true;
     this.dialogRef.disableClose = true;
     this.error = '';
@@ -147,9 +147,9 @@ export class TareaFormDialogComponent {
 
 function taskDateRangeValidator(): ValidatorFn {
   return (control: AbstractControl): ValidationErrors | null => {
-    const startDate = control.get('startDate')?.value as Date | null;
-    const dueDate = control.get('dueDate')?.value as Date | null;
-    const finishedDate = control.get('finishedDate')?.value as Date | null;
+    const startDate = toDate(control.get('startDate')?.value);
+    const dueDate = toDate(control.get('dueDate')?.value);
+    const finishedDate = toDate(control.get('finishedDate')?.value);
 
     if (startDate && dueDate && compareDates(dueDate, startDate) < 0) {
       return { invalidDueDate: true };
@@ -161,4 +161,24 @@ function taskDateRangeValidator(): ValidatorFn {
 
     return null;
   };
+}
+
+function nonBlankValidator(): ValidatorFn {
+  return (control: AbstractControl): ValidationErrors | null => {
+    return typeof control.value === 'string' && control.value.trim().length === 0
+      ? { blank: true }
+      : null;
+  };
+}
+
+function toDate(value: unknown): Date | null {
+  if (value instanceof Date) {
+    return Number.isNaN(value.getTime()) ? null : value;
+  }
+
+  if (typeof value === 'string') {
+    return parseIsoDate(value.split('T')[0]);
+  }
+
+  return null;
 }

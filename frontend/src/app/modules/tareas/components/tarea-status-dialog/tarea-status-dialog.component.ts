@@ -40,4 +40,8 @@ export class TareaStatusDialogComponent {
 
     this.dialogRef.close(this.estadoControl.value);
   }
+
+  mostrarEstado(estado: EstadoTarea): string {
+    return estado === 'EnCurso' ? 'En curso' : estado;
+  }
 }

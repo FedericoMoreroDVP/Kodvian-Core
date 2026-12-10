@@ -1,15 +1,23 @@
-﻿<h2 mat-dialog-title>Cambiar estado</h2>
-<mat-dialog-content>
-  <mat-form-field appearance="outline" class="w-100">
+﻿<h2 mat-dialog-title class="dialog-title">Cambiar estado</h2>
+<mat-dialog-content class="dialog-body">
+  <div class="current-status">
+    <span>Estado actual</span>
+    <strong>{{ mostrarEstado(estadoControl.value) }}</strong>
+  </div>
+  <p class="description">Elegí el nuevo estado para actualizar la ubicación operativa de la tarea.</p>
+  <mat-form-field appearance="outline">
     <mat-label>Estado</mat-label>
     <mat-select [formControl]="estadoControl">
       @for (estado of estados; track estado.value) {
         <mat-option [value]="estado.value">{{ estado.label }}</mat-option>
       }
     </mat-select>
+    @if (estadoControl.hasError('required')) {
+      <mat-error>El estado es obligatorio</mat-error>
+    }
   </mat-form-field>
 </mat-dialog-content>
-<mat-dialog-actions align="end">
-  <button mat-button mat-dialog-close>Cancelar</button>
-  <button mat-flat-button color="primary" (click)="confirmar()">Guardar</button>
+<mat-dialog-actions align="end" class="dialog-actions">
+  <button mat-button type="button" class="action-cancel" mat-dialog-close>Cancelar</button>
+  <button mat-flat-button color="primary" type="button" class="action-save" (click)="confirmar()">Guardar estado</button>
 </mat-dialog-actions>

@@ -1,13 +1,175 @@
-﻿.grid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(220px, 1fr));
-  gap: 10px 16px;
-  min-width: min(760px, 100%);
-  padding-top: 8px;
+@use '../../../../shared/styles/dialog-common' as dialog;
+
+@include dialog.dialog-premium-shell();
+
+.dialog-body {
+  overflow-y: auto;
+  overflow-x: hidden;
 }
 
-.full-width { grid-column: 1 / -1; }
+.dialog-title {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+
+  small {
+    overflow: hidden;
+    color: var(--kd-text-secondary);
+    font-size: 13px;
+    font-weight: 500;
+    line-height: 1.35;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}
+
+.detail-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(220px, 1fr));
+  gap: 12px;
+}
+
+.detail-card {
+  border: 1px solid var(--kd-border-subtle);
+  border-radius: 12px;
+  padding: 12px;
+  background: linear-gradient(180deg, rgba(17, 26, 36, 0.92), rgba(13, 21, 30, 0.98));
+}
+
+.full-width {
+  grid-column: 1 / -1;
+}
+
+.section-eyebrow {
+  margin: 0 0 10px;
+  color: var(--kd-text-secondary);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 1.1px;
+  text-transform: uppercase;
+}
+
+.detail-row {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-bottom: 10px;
+
+  &:last-child {
+    margin-bottom: 0;
+  }
+}
+
+.label {
+  color: var(--kd-text-muted);
+  font-size: 11px;
+  letter-spacing: 0.8px;
+  text-transform: uppercase;
+}
+
+.value {
+  margin: 0;
+  color: var(--kd-text-primary);
+  font-size: 15px;
+  line-height: 1.4;
+}
+
+.value-main {
+  font-size: 20px;
+}
+
+.description {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.status-chip,
+.priority-chip,
+.active-chip {
+  display: inline-flex;
+  align-items: center;
+  min-height: 24px;
+  padding: 3px 9px;
+  border: 1px solid rgba(130, 144, 160, 0.28);
+  border-radius: var(--kd-radius-pill);
+  color: var(--kd-text-secondary);
+  background: rgba(130, 144, 160, 0.09);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.status-chip.status-pending,
+.priority-chip.priority-medium {
+  color: #8fc7ff;
+  border-color: rgba(96, 165, 250, 0.32);
+  background: rgba(96, 165, 250, 0.1);
+}
+
+.status-chip.status-progress {
+  color: #73dda1;
+  border-color: rgba(53, 201, 121, 0.32);
+  background: rgba(53, 201, 121, 0.1);
+}
+
+.status-chip.status-blocked,
+.priority-chip.priority-high {
+  color: #f2cb82;
+  border-color: rgba(242, 184, 75, 0.34);
+  background: rgba(242, 184, 75, 0.12);
+}
+
+.status-chip.status-finished,
+.status-chip.status-cancelled,
+.priority-chip.priority-low,
+.active-chip.active-no {
+  color: var(--kd-text-secondary);
+  border-color: rgba(130, 144, 160, 0.28);
+  background: rgba(130, 144, 160, 0.09);
+}
+
+.priority-chip.priority-urgent {
+  color: #ffabb0;
+  border-color: rgba(239, 98, 107, 0.34);
+  background: rgba(239, 98, 107, 0.12);
+}
+
+.active-chip.active-yes {
+  color: #73dda1;
+  border-color: rgba(53, 201, 121, 0.32);
+  background: rgba(53, 201, 121, 0.1);
+}
+
+.metadata-card {
+  display: flex;
+  justify-content: flex-end;
+  gap: 16px;
+  color: var(--kd-text-muted);
+  font-size: 11px;
+}
+
+.dialog-actions {
+  gap: 8px;
+}
+
+.action-close {
+  min-height: 42px;
+  padding-inline: 20px;
+  border-radius: 999px;
+}
+
+:host ::ng-deep .mat-mdc-dialog-content {
+  max-height: min(74vh, 700px);
+}
 
 @media (max-width: 760px) {
-  .grid { grid-template-columns: 1fr; min-width: 100%; }
+  .detail-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .metadata-card {
+    justify-content: flex-start;
+    flex-wrap: wrap;
+  }
 }

@@ -19,7 +19,7 @@ import { TareaDetailDialogComponent } from './components/tarea-detail-dialog/tar
 import { TareaCompletedHistoryDialogComponent } from './components/tarea-completed-history-dialog/tarea-completed-history-dialog.component';
 import { TareaFormDialogComponent } from './components/tarea-form-dialog/tarea-form-dialog.component';
 import { TareaStatusDialogComponent } from './components/tarea-status-dialog/tarea-status-dialog.component';
-import { compareDates, formatDateToIso } from '../../core/date.utils';
+import { compareDates, formatDateToIso, parseIsoDate } from '../../core/date.utils';
 import { EstadoTarea, KanbanColumn, LookupItem, PrioridadTarea, TareaDetalle, TareaListado, TareaLookups } from './models/tareas.models';
 import { TareasService } from './services/tareas.service';
 
@@ -41,6 +41,8 @@ export class TareasPageComponent implements OnInit {
   private readonly session = inject(AuthSessionService);
   movingId: string | null = null;
   deletingId: string | null = null;
+  detalleCargandoId: string | null = null;
+  estadoCargandoId: string | null = null;
   get canWrite(): boolean { return this.session.user?.permissions.includes('tasks.write') ?? false; }
 
   private debeAbrirNuevaTarea = false;
@@ -74,6 +76,9 @@ export class TareasPageComponent implements OnInit {
   pageSize = 10;
   total = 0;
   cargando = false;
+  cargandoLookups = false;
+  errorCarga = '';
+  errorLookups = '';
 
   ngOnInit(): void {
     this.debeAbrirNuevaTarea = this.route.snapshot.queryParamMap.get('accion') === 'nuevo';
@@ -82,19 +87,24 @@ export class TareasPageComponent implements OnInit {
   }
 
   cambiarVista(vista: 'lista' | 'kanban'): void {
-    if (this.movingId) return;
+    if (this.movingId || this.deletingId || this.cargando) return;
     this.vista = vista;
     this.cargarDatos();
   }
 
   cargarLookups(): void {
+    this.cargandoLookups = true;
+    this.errorLookups = '';
     this.tareasService.obtenerLookups().subscribe({
       next: (data: TareaLookups) => {
         this.projects = data.projects;
         this.developers = data.developers;
+        this.cargandoLookups = false;
         this.ejecutarAccionInicial();
       },
       error: () => {
+        this.cargandoLookups = false;
+        this.errorLookups = 'No se pudieron cargar los datos de referencia.';
         this.snackBar.open('No se pudieron cargar los datos de referencia', 'Cerrar', { duration: 3500 });
         this.ejecutarAccionInicial();
       }
@@ -108,11 +118,14 @@ export class TareasPageComponent implements OnInit {
 
     this.debeAbrirNuevaTarea = false;
     this.router.navigate([], { relativeTo: this.route, queryParams: {}, replaceUrl: true });
-    this.abrirNuevaTarea();
+    if (this.canWrite && this.projects.length > 0 && !this.errorLookups) {
+      this.abrirNuevaTarea();
+    }
   }
 
   cargarDatos(): void {
-    if (this.movingId) return;
+    if (this.movingId || this.deletingId) return;
+    this.errorCarga = '';
     if (this.vista === 'kanban') {
       this.cargarKanban();
       return;
@@ -133,6 +146,7 @@ export class TareasPageComponent implements OnInit {
         this.tareas = [];
         this.total = 0;
         this.cargando = false;
+        this.errorCarga = 'Ocurrió un error al cargar la lista de tareas.';
         this.snackBar.open('Ocurrió un error al cargar las tareas', 'Cerrar', { duration: 3500 });
       }
     });
@@ -148,13 +162,14 @@ export class TareasPageComponent implements OnInit {
       error: () => {
         this.kanban = [];
         this.cargando = false;
+        this.errorCarga = 'Ocurrió un error al cargar el tablero de tareas.';
         this.snackBar.open('Ocurrió un error al cargar el tablero', 'Cerrar', { duration: 3500 });
       }
     });
   }
 
   aplicarFiltros(): void {
-    if (this.movingId) return;
+    if (this.movingId || this.deletingId || this.cargando) return;
     if (!this.rangoFechasValido()) {
       this.snackBar.open('La fecha desde no puede ser mayor que la fecha hasta', 'Cerrar', { duration: 3500 });
       return;
@@ -165,22 +180,26 @@ export class TareasPageComponent implements OnInit {
   }
 
   limpiarFiltros(): void {
-    if (this.movingId) return;
+    if (this.movingId || this.deletingId || this.cargando) return;
     this.filtrosForm.reset({ search: '', projectId: '', developerId: '', status: '', priority: '', dueDateFrom: null, dueDateTo: null });
     this.pageNumber = 1;
     this.cargarDatos();
   }
 
   cambiarPagina(event: PageEvent): void {
+    if (this.movingId || this.deletingId || this.cargando) return;
     this.pageNumber = event.pageIndex + 1;
     this.pageSize = event.pageSize;
     this.cargarLista();
   }
 
   abrirNuevaTarea(): void {
-    if (!this.canWrite) return;
+    if (!this.canWrite || this.cargandoLookups || this.errorLookups || !this.projects.length || this.movingId || this.deletingId) return;
     const dialogRef = this.dialog.open(TareaFormDialogComponent, {
       width: '960px',
+      maxWidth: 'calc(100vw - 32px)',
+      maxHeight: 'calc(100vh - 32px)',
+      autoFocus: false,
       data: { projects: this.projects, developers: this.developers }
     });
 
@@ -190,18 +209,37 @@ export class TareasPageComponent implements OnInit {
   }
 
   verDetalle(id: string): void {
+    if (this.detalleCargandoId || this.movingId || this.deletingId || this.cargando) return;
+    this.detalleCargandoId = id;
     this.tareasService.obtenerDetalle(id).subscribe({
-      next: (detalle: TareaDetalle) => this.dialog.open(TareaDetailDialogComponent, { width: '820px', data: detalle }),
-      error: () => this.snackBar.open('No se pudo obtener el detalle de la tarea', 'Cerrar', { duration: 3500 })
+      next: (detalle: TareaDetalle) => {
+        this.detalleCargandoId = null;
+        this.dialog.open(TareaDetailDialogComponent, {
+          width: '860px',
+          maxWidth: 'calc(100vw - 32px)',
+          maxHeight: 'calc(100vh - 32px)',
+          autoFocus: false,
+          data: detalle
+        });
+      },
+      error: () => {
+        this.detalleCargandoId = null;
+        this.snackBar.open('No se pudo obtener el detalle de la tarea', 'Cerrar', { duration: 3500 });
+      }
     });
   }
 
   editar(id: string): void {
-    if (!this.canWrite || this.movingId || this.deletingId) return;
+    if (!this.canWrite || this.movingId || this.deletingId || this.detalleCargandoId || this.cargando) return;
+    this.detalleCargandoId = id;
     this.tareasService.obtenerDetalle(id).subscribe({
       next: (detalle: TareaDetalle) => {
+        this.detalleCargandoId = null;
         const dialogRef = this.dialog.open(TareaFormDialogComponent, {
           width: '960px',
+          maxWidth: 'calc(100vw - 32px)',
+          maxHeight: 'calc(100vh - 32px)',
+          autoFocus: false,
           data: { tarea: detalle, projects: this.projects, developers: this.developers }
         });
 
@@ -209,30 +247,40 @@ export class TareasPageComponent implements OnInit {
           if (changed) this.cargarDatos();
         });
       },
-      error: () => this.snackBar.open('No se pudo cargar la tarea para editar', 'Cerrar', { duration: 3500 })
+      error: () => {
+        this.detalleCargandoId = null;
+        this.snackBar.open('No se pudo cargar la tarea para editar', 'Cerrar', { duration: 3500 });
+      }
     });
   }
 
   cambiarEstado(id: string, actual: EstadoTarea, expectedUpdatedAt?: string): void {
-    if (!this.canWrite || this.deletingId) return;
+    if (!this.canWrite || this.deletingId || this.movingId || this.estadoCargandoId || this.detalleCargandoId || this.cargando) return;
     const dialogRef = this.dialog.open(TareaStatusDialogComponent, {
       width: '420px',
+      maxWidth: 'calc(100vw - 32px)',
+      autoFocus: false,
       data: { statusActual: actual }
     });
 
-    dialogRef.afterClosed().subscribe((estado?: EstadoTarea) => {
-      if (!estado) return;
+      dialogRef.afterClosed().subscribe((estado?: EstadoTarea) => {
+        if (!estado) return;
 
-      const order = this.tareas.find(t => t.id === id)?.kanbanOrder ?? 0;
-      const request = expectedUpdatedAt
-        ? this.tareasService.actualizarEstado(id, estado, order, expectedUpdatedAt)
-        : this.tareasService.actualizarEstado(id, estado, order);
-      request.subscribe({
-        next: () => {
-          this.snackBar.open('El estado de la tarea se actualizó correctamente', 'Cerrar', { duration: 3000 });
-          this.cargarDatos();
-        },
-        error: (error) => this.snackBar.open(error?.error?.message ?? 'Ocurrió un error al actualizar estado', 'Cerrar', { duration: 3500 })
+        const order = this.tareas.find(t => t.id === id)?.kanbanOrder ?? 0;
+        this.estadoCargandoId = id;
+        const request = expectedUpdatedAt
+          ? this.tareasService.actualizarEstado(id, estado, order, expectedUpdatedAt)
+          : this.tareasService.actualizarEstado(id, estado, order);
+        request.subscribe({
+          next: () => {
+            this.estadoCargandoId = null;
+            this.snackBar.open('El estado de la tarea se actualizó correctamente', 'Cerrar', { duration: 3000 });
+            this.cargarDatos();
+          },
+          error: (error) => {
+            this.estadoCargandoId = null;
+            this.snackBar.open(error?.error?.message ?? 'Ocurrió un error al actualizar estado', 'Cerrar', { duration: 3500 });
+          }
       });
     });
   }
@@ -261,6 +309,7 @@ export class TareasPageComponent implements OnInit {
   }
 
   openCompletedHistory(): void {
+    if (this.movingId || this.deletingId || this.cargando) return;
     this.dialog.open(TareaCompletedHistoryDialogComponent, {
       width: '760px',
       maxWidth: 'calc(100vw - 24px)',
@@ -269,7 +318,7 @@ export class TareasPageComponent implements OnInit {
   }
 
   eliminar(id: string, status: EstadoTarea, title: string, expectedUpdatedAt?: string): void {
-    if (!this.canWrite || this.movingId || this.deletingId || status !== 'Cancelada') return;
+    if (!this.canWrite || this.movingId || this.deletingId || this.detalleCargandoId || this.estadoCargandoId || status !== 'Cancelada') return;
     if (!confirm(`Eliminar permanentemente "${title}" y todos sus adjuntos? Esta acción no se puede deshacer.`)) return;
 
     this.deletingId = id;
@@ -290,7 +339,7 @@ export class TareasPageComponent implements OnInit {
   }
 
   moverTarjeta(event: CdkDragDrop<KanbanColumn>): void {
-    if (!event.isPointerOverContainer || event.previousContainer === event.container || !this.canWrite || this.movingId || this.deletingId) return;
+    if (!event.isPointerOverContainer || event.previousContainer === event.container || !this.canWrite || this.movingId || this.deletingId || this.detalleCargandoId || this.estadoCargandoId || this.cargando) return;
     const source = event.previousContainer.data;
     const target = event.container.data;
     const item = event.item.data as KanbanColumn['items'][number];
@@ -326,5 +375,20 @@ export class TareasPageComponent implements OnInit {
     }
 
     return compareDates(dueDateFrom, dueDateTo) <= 0;
+  }
+
+  mostrarFecha(fecha?: string | null): string {
+    if (!fecha) return '-';
+    const [datePart] = fecha.split('T');
+    const parts = datePart.split('-');
+    return parts.length === 3 ? `${parts[2]}/${parts[1]}/${parts[0]}` : fecha;
+  }
+
+  estaVencida(fecha?: string, estado?: EstadoTarea): boolean {
+    if (!fecha || estado === 'Finalizada' || estado === 'Cancelada') return false;
+    const dueDate = parseIsoDate(fecha);
+    if (!dueDate) return false;
+    const today = new Date();
+    return compareDates(dueDate, today) < 0;
   }
 }

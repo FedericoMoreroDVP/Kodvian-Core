@@ -41,4 +41,22 @@ describe('Guardado de tarea y evidencias', () => {
     expect(api.actualizar).toHaveBeenCalledTimes(1);
     expect(dialog.close).toHaveBeenCalledWith(true);
   });
+  it('rechaza títulos compuestos sólo por espacios antes de llamar al API', async () => {
+    component.form.patchValue({ title: '   ' });
+    await component.guardar();
+    expect(component.form.invalid).toBeTrue();
+    expect(component.form.controls.title.hasError('blank')).toBeTrue();
+    expect(api.crear).not.toHaveBeenCalled();
+  });
+  it('normaliza título y descripción antes de crear la tarea', async () => {
+    api.crear.and.returnValue(of({ id: 'created' } as any));
+    attachments.uploadPending.and.returnValue(Promise.resolve(true));
+    component.form.patchValue({ title: '  Mejorar Planner  ', description: '  Detalle operativo  ' });
+    await component.guardar();
+    expect(api.crear).toHaveBeenCalledWith(jasmine.objectContaining({
+      title: 'Mejorar Planner',
+      description: 'Detalle operativo'
+    }));
+    expect(dialog.close).toHaveBeenCalledWith(true);
+  });
 });

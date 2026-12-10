@@ -1,21 +1,85 @@
-﻿<h2 mat-dialog-title>Detalle de tarea</h2>
-<mat-dialog-content>
-  <div class="grid">
-    <div><strong>Título:</strong> {{ valor(tarea.title) }}</div>
-    <div><strong>Proyecto:</strong> {{ valor(tarea.projectName) }}</div>
-    <div><strong>Desarrollador:</strong> {{ valor(tarea.developerName || tarea.responsibleName) }}</div>
-    <div><strong>Creado por:</strong> {{ valor(tarea.createdByName) }}</div>
-    <div><strong>Estado:</strong> {{ mostrarEstado(tarea.status) }}</div>
-    <div><strong>Prioridad:</strong> {{ valor(tarea.priority) }}</div>
-    <div><strong>Fecha de inicio:</strong> {{ valor(tarea.startDate) }}</div>
-    <div><strong>Fecha de vencimiento:</strong> {{ valor(tarea.dueDate) }}</div>
-    <div><strong>Fecha de finalización:</strong> {{ valor(tarea.finishedDate) }}</div>
-    <div><strong>Horas estimadas:</strong> {{ valor(tarea.estimatedHours) }}</div>
-    <div><strong>Horas reales:</strong> {{ valor(tarea.realHours) }}</div>
-    <div class="full-width"><strong>Descripción:</strong> {{ valor(tarea.description) }}</div>
+﻿<h2 mat-dialog-title class="dialog-title">
+  <span>Detalle de tarea</span>
+  <small>{{ valor(tarea.title) }}</small>
+</h2>
+<mat-dialog-content class="dialog-body">
+  <div class="detail-grid">
+    <article class="detail-card full-width summary-card">
+      <p class="section-eyebrow">Resumen de la tarea</p>
+      <div class="detail-row">
+        <span class="label">Título</span>
+        <strong class="value value-main">{{ valor(tarea.title) }}</strong>
+      </div>
+      <div class="detail-row">
+        <span class="label">Proyecto</span>
+        <p class="value">{{ valor(tarea.projectName) }}</p>
+      </div>
+    </article>
+
+    <article class="detail-card">
+      <p class="section-eyebrow">Seguimiento</p>
+      <div class="detail-row">
+        <span class="label">Estado</span>
+        <p class="value">
+          <span class="status-chip"
+            [class.status-pending]="tarea.status === 'Pendiente'"
+            [class.status-progress]="tarea.status === 'EnCurso'"
+            [class.status-blocked]="tarea.status === 'Bloqueada'"
+            [class.status-finished]="tarea.status === 'Finalizada'"
+            [class.status-cancelled]="tarea.status === 'Cancelada'">{{ mostrarEstado(tarea.status) }}</span>
+        </p>
+      </div>
+      <div class="detail-row">
+        <span class="label">Prioridad</span>
+        <p class="value">
+          <span class="priority-chip"
+            [class.priority-low]="tarea.priority === 'Baja'"
+            [class.priority-medium]="tarea.priority === 'Media'"
+            [class.priority-high]="tarea.priority === 'Alta'"
+            [class.priority-urgent]="tarea.priority === 'Urgente'">{{ valor(tarea.priority) }}</span>
+        </p>
+      </div>
+      <div class="detail-row">
+        <span class="label">Activo</span>
+        <p class="value"><span class="active-chip" [class.active-yes]="tarea.isActive" [class.active-no]="!tarea.isActive">{{ tarea.isActive ? 'Sí' : 'No' }}</span></p>
+      </div>
+    </article>
+
+    <article class="detail-card">
+      <p class="section-eyebrow">Asignación</p>
+      <div class="detail-row"><span class="label">Desarrollador</span><p class="value">{{ valor(tarea.developerName) }}</p></div>
+      <div class="detail-row"><span class="label">Responsable</span><p class="value">{{ valor(tarea.responsibleName) }}</p></div>
+      <div class="detail-row"><span class="label">Creado por</span><p class="value">{{ valor(tarea.createdByName) }}</p></div>
+    </article>
+
+    <article class="detail-card">
+      <p class="section-eyebrow">Fechas</p>
+      <div class="detail-row"><span class="label">Inicio</span><p class="value">{{ mostrarFecha(tarea.startDate) }}</p></div>
+      <div class="detail-row"><span class="label">Vencimiento</span><p class="value">{{ mostrarFecha(tarea.dueDate) }}</p></div>
+      <div class="detail-row"><span class="label">Finalización</span><p class="value">{{ mostrarFecha(tarea.finishedDate) }}</p></div>
+    </article>
+
+    <article class="detail-card">
+      <p class="section-eyebrow">Esfuerzo</p>
+      <div class="detail-row"><span class="label">Horas estimadas</span><p class="value value-main">{{ mostrarHoras(tarea.estimatedHours) }}</p></div>
+      <div class="detail-row"><span class="label">Horas reales</span><p class="value">{{ mostrarHoras(tarea.realHours) }}</p></div>
+      <div class="detail-row"><span class="label">Orden en tablero</span><p class="value">{{ tarea.kanbanOrder }}</p></div>
+    </article>
+
+    <article class="detail-card full-width">
+      <p class="section-eyebrow">Descripción</p>
+      <p class="value description">{{ valor(tarea.description) }}</p>
+    </article>
+
+    <article class="detail-card metadata-card full-width">
+      <span>Creada {{ mostrarFechaHora(tarea.createdAt) }}</span>
+      @if (tarea.updatedAt) {
+        <span>Actualizada {{ mostrarFechaHora(tarea.updatedAt) }}</span>
+      }
+    </article>
   </div>
   <app-tarea-attachments [taskId]="tarea.id" [canWrite]="canWriteAttachments" (busyChange)="setBusy($event)" />
 </mat-dialog-content>
-<mat-dialog-actions align="end">
-  <button mat-flat-button color="primary" mat-dialog-close [disabled]="busy">Cerrar</button>
+<mat-dialog-actions align="end" class="dialog-actions">
+  <button mat-flat-button color="primary" class="action-close" mat-dialog-close [disabled]="busy">Cerrar</button>
 </mat-dialog-actions>

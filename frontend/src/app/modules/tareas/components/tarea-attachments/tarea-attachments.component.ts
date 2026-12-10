@@ -63,10 +63,18 @@ export class TareaAttachmentsComponent implements OnChanges, OnDestroy {
   async load(): Promise<void> {
     if (!this.taskId || this.destroyed) return;
     this.loading = true;
+    this.error = '';
     try {
       const result = await firstValueFrom(this.http.get<ApiResponse<Attachment[]>>(this.endpoint()));
       if (this.destroyed) return;
       this.attachments = result.data;
+      const attachmentIds = new Set(this.attachments.map(item => item.id));
+      for (const [id, preview] of this.previews) {
+        if (!attachmentIds.has(id)) {
+          this.releaseUrl(preview);
+          this.previews.delete(id);
+        }
+      }
       // Only raster formats accepted by the API are displayed inline.
       for (const item of this.attachments.filter(a => a.contentType.startsWith('image/'))) {
         if (this.previews.has(item.id)) continue;
@@ -128,7 +136,11 @@ export class TareaAttachmentsComponent implements OnChanges, OnDestroy {
     } finally { this.setBusy(false); }
   }
   retry(item?: PendingFile): void { if (this.taskId) void this.uploadPending(this.taskId, item); }
-  removePending(item: PendingFile): void { this.releaseUrl(item.preview); this.pending = this.pending.filter(p => p !== item); }
+  removePending(item: PendingFile): void {
+    this.releaseUrl(item.preview);
+    if (this.expanded?.preview === item.preview) this.expanded = undefined;
+    this.pending = this.pending.filter(p => p !== item);
+  }
   canDelete(item: Attachment): boolean {
     return this.canWrite && (this.session.user?.permissions.includes('tasks.write') === true || item.uploadedById === this.session.user?.id);
   }
@@ -144,6 +156,7 @@ export class TareaAttachmentsComponent implements OnChanges, OnDestroy {
     finally { this.setBusy(false); }
   }
   async download(item: Attachment): Promise<void> {
+    this.error = '';
     try {
       const blob = await firstValueFrom(this.http.get(this.endpoint() + '/' + item.id, { responseType: 'blob' }));
       if (this.destroyed) return;
@@ -152,5 +165,8 @@ export class TareaAttachmentsComponent implements OnChanges, OnDestroy {
       setTimeout(() => this.releaseUrl(url), 1000);
     } catch (error) { this.error = this.message(error); }
   }
-  size(bytes: number): string { return bytes < 1048576 ? `${Math.ceil(bytes / 1024)} KB` : `${(bytes / 1048576).toFixed(1)} MB`; }
+  size(bytes: number): string {
+    if (!Number.isFinite(bytes) || bytes <= 0) return 'Tamaño no disponible';
+    return bytes < 1048576 ? `${Math.ceil(bytes / 1024)} KB` : `${(bytes / 1048576).toFixed(1)} MB`;
+  }
 }
