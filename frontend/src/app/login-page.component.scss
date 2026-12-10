@@ -586,31 +586,4 @@ mat-form-field {
   .login-page .aurora::before {
     animation: none;
   }
-
-  .login-page .orb {
-    animation: twinkle 2.2s ease-in-out infinite !important;
-    animation-iteration-count: infinite !important;
-  }
-
-  .login-page .submit-button {
-    animation:
-      button-glow 2.8s ease-in-out infinite,
-      button-breathe 2.4s ease-in-out infinite !important;
-    animation-iteration-count: infinite, infinite !important;
-  }
-
-  .login-page .button-sheen {
-    animation: button-sheen 1.9s ease-in-out infinite !important;
-    animation-iteration-count: infinite !important;
-  }
-
-  .login-page .button-ring {
-    animation: button-ring 2.4s ease-in-out infinite !important;
-    animation-iteration-count: infinite !important;
-  }
-
-  .login-page .button-content mat-icon {
-    animation: arrow-nudge 1.35s ease-in-out infinite !important;
-    animation-iteration-count: infinite !important;
-  }
 }
