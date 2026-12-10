@@ -20,7 +20,7 @@ public static class AiSystemPromptBuilder
         catch (TimeZoneNotFoundException) { return TimeZoneInfo.FindSystemTimeZoneById("Argentina Standard Time"); }
     }
 
-    public static string Build(DateTime utcNow, TimeZoneInfo timeZone, string? userName, IReadOnlyCollection<AiToolDefinitionDto> tools, AiUserPreferencesDto? preferences = null, string? pageContext = null)
+    public static string Build(DateTime utcNow, TimeZoneInfo timeZone, string? userName, IReadOnlyCollection<AiToolDefinitionDto> tools, AiUserPreferencesDto? preferences = null, string? pageContext = null, AiRequestContextDto? requestContext = null)
     {
         var local = TimeZoneInfo.ConvertTimeFromUtc(DateTime.SpecifyKind(utcNow, DateTimeKind.Utc), timeZone);
         var builder = new StringBuilder();
@@ -34,6 +34,11 @@ public static class AiSystemPromptBuilder
             builder.Append(CultureInfo.InvariantCulture, $"- Estás hablando con {userName.Trim()}.\n");
         if (!string.IsNullOrWhiteSpace(pageContext))
             builder.Append(CultureInfo.InvariantCulture, $"- Abrió el asistente desde la pantalla {pageContext} de Kodvian: si dice \"esto\" o \"acá\", se refiere a lo de esa pantalla.\n");
+        if (requestContext?.ProjectId is { } projectId)
+        {
+            var projectLabel = string.IsNullOrWhiteSpace(requestContext.ProjectName) ? "el proyecto actual" : $"el proyecto «{requestContext.ProjectName}»";
+            builder.Append(CultureInfo.InvariantCulture, $"- Contexto validado: está trabajando dentro de {projectLabel}. Su identificador es {projectId}. Si menciona gastos o tareas sin otro proyecto explícito, usá este proyecto; si dice \"general de Kodvian\", no lo asocies a un proyecto.\n");
+        }
         builder.Append('\n');
 
         if (preferences is { IsEmpty: false })
@@ -81,7 +86,8 @@ public static class AiSystemPromptBuilder
         builder.Append("- Toda escritura requiere confirmación del usuario. Las herramientas de acción no escriben: preparan una propuesta que el usuario confirma con el botón Confirmar de la tarjeta.\n");
         builder.Append("- Nunca digas que algo se creó o se cambió: decí que lo dejaste listo para confirmar. El sistema avisa cuando se ejecuta.\n");
         builder.Append("- Si el usuario responde \"sí\" por texto, recordale que confirme con el botón de la tarjeta.\n");
-        builder.Append("- Resolvé proyectos con projects.list, tareas con tasks.list y personas con people.list antes de proponer la acción; nunca inventes identificadores. Si hay ambigüedad (varios proyectos o personas posibles) o falta un dato obligatorio, preguntá antes de proponer.\n");
+        builder.Append("- Resolvé proyectos con projects.list, tareas con tasks.list y personas con people.list antes de proponer la acción; nunca inventes identificadores. El proyecto del contexto validado puede usarse directamente. Si hay ambigüedad (varios proyectos o personas posibles) o falta un dato obligatorio, preguntá antes de proponer.\n");
+        builder.Append("- Para movimientos financieros, dentro de un proyecto usá ese proyecto por defecto; si el usuario dice \"general de Kodvian\", usá alcance company. Un ingreso operativo siempre debe quedar asociado a un proyecto.\n");
         builder.Append("- Si te piden varias cosas a la vez (por ejemplo, cinco tareas), proponé una acción por cada una en la misma respuesta: el usuario puede confirmarlas todas juntas.\n");
         builder.Append("- Después de confirmar, algunas acciones se pueden deshacer durante unos minutos con el botón Deshacer.\n");
         builder.Append("- Si el usuario no indica prioridad, usá Media. Si no indica duración de una reunión, usá 60 minutos.");

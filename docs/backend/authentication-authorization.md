@@ -94,7 +94,7 @@ Definidos en `PermissionCodes.cs`:
 - `administration.write`.
 - `developer.work.read`.
 - `developer.tasks.status.write`.
-- `ai.office.use` (Administrador; habilita uso del módulo IA, no sustituye permisos de dominio).
+- `ai.office.use` (habilita Oficina Inteligente para cualquier rol que lo tenga; no sustituye los permisos de dominio).
 
 ## Mapa rol-permisos
 
@@ -135,6 +135,8 @@ Definido en `RolePermissionMap.cs`.
 - Mi trabajo read.
 - Cambio de estado de tareas propias.
 
+Todos los roles admitidos reciben `ai.office.use`. El catálogo de Oficina Inteligente filtra cada herramienta con los permisos de dominio y vuelve a aplicar los recortes de alcance del rol; por eso tener acceso al chat no concede acceso general a finanzas, dashboard ni al tablero completo de tareas.
+
 ## Policies backend
 
 Policies declaradas en `Program.cs`:
@@ -174,7 +176,7 @@ El rol `Analista` gestiona operacion de clientes, equipo, proyectos, documentos 
 - La visibilidad de botones en frontend no reemplaza autorizacion backend.
 - Para nuevas acciones de escritura o datos sensibles, crear policy o verificar permiso explicitamente.
 - `UsersController` aplica `AdministratorOnly`, lista usuarios y permite cambiar roles. El servicio vuelve a comprobar al actor y su versión antes de escribir.
-- La configuración del proveedor de IA está restringida a Administrador; la prueba y el guardado de credenciales ocurren exclusivamente en backend.
-- Las conversaciones IA requieren simultáneamente rol Administrador y `ai.office.use`; cada herramienta vuelve a verificar permisos de dominio y vigencia de sesión.
-- El permiso `ai.office.use` se incorpora en el JWT al iniciar sesión. Tras desplegar la versión que lo agrega, los administradores deben volver a iniciar sesión para recibir el nuevo claim.
+- La configuración del proveedor de IA y el tablero de Uso de IA están restringidos a Administrador; la prueba y el guardado de credenciales ocurren exclusivamente en backend.
+- Las conversaciones IA requieren `ai.office.use`, no un rol administrativo; cada herramienta vuelve a verificar permisos de dominio y vigencia de sesión. Las acciones vuelven a validar esos permisos al confirmar y al deshacer.
+- El permiso `ai.office.use` se incorpora en el JWT al iniciar sesión. Tras desplegar una versión que cambie los permisos, los usuarios deben volver a iniciar sesión para recibir los claims actualizados.
 - Un administrador puede combinarse con Analista o Desarrollador. Los formularios de Equipo no pueden sobrescribir esos roles ni permitir que un no administrador modifique cuentas administradoras.

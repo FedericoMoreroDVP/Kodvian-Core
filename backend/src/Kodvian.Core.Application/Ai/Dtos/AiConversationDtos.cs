@@ -119,6 +119,20 @@ public sealed class AiSendMessageRequest
     public string Content { get; set; } = string.Empty;
     /// <summary>Pantalla desde la que se abrió el asistente (por ejemplo "/proyectos"), para dar contexto.</summary>
     public string? PageContext { get; set; }
+    /// <summary>Entidad seleccionada y contexto operativo de la pantalla desde la que se abrió el asistente.</summary>
+    public AiRequestContextDto? Context { get; set; }
+}
+
+public sealed class AiRequestContextDto
+{
+    /// <summary>Ruta interna de la pantalla de origen.</summary>
+    public string? Path { get; init; }
+    /// <summary>Tipo de entidad seleccionada: project, client, task o meeting.</summary>
+    public string? EntityType { get; init; }
+    public Guid? EntityId { get; init; }
+    public Guid? ProjectId { get; init; }
+    /// <summary>Se completa en backend después de validar el proyecto.</summary>
+    public string? ProjectName { get; init; }
 }
 
 public sealed class AiSendMessageResultDto
@@ -135,4 +149,6 @@ public sealed class AiExecutionContext
     public Guid SessionVersion { get; init; }
     public IReadOnlySet<string> Roles { get; init; } = new HashSet<string>(StringComparer.Ordinal);
     public IReadOnlySet<string> Permissions { get; init; } = new HashSet<string>(StringComparer.Ordinal);
+    /// <summary>Contexto validado de la pantalla actual para resolver acciones ambiguas.</summary>
+    public AiRequestContextDto? RequestContext { get; init; }
 }

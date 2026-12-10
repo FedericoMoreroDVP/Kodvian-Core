@@ -77,6 +77,14 @@ export interface AiConversationDetail {
   messages: AiMessage[];
 }
 
+/** Contexto de la pantalla y entidad desde la que se abrió el asistente. */
+export interface AiRequestContext {
+  path?: string | null;
+  entityType?: 'project' | 'client' | 'task' | 'meeting' | string | null;
+  entityId?: string | null;
+  projectId?: string | null;
+}
+
 export interface AiSendResult {
   userMessage: AiMessage;
   assistantMessage: AiMessage;

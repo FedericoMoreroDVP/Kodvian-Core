@@ -28,11 +28,11 @@ Un respaldo de PostgreSQL sin el PFX y su contraseña no permite recuperar las c
 Ruta: Administración → Configurar proveedor de IA.
 
 - El Administrador selecciona un identificador de modelo, carga la clave y guarda.
-- Al guardar una nueva clave o modelo se invalida la verificación anterior.
-- La prueba usa la API Responses con una instrucción fija y `store: false`; puede generar un costo pequeño de API. No envía datos de negocio.
-- La configuración y prueba de conexión no habilitan conversaciones: un Administrador debe enviar un acuse explícito con la versión vigente de las condiciones de privacidad/retención y presupuesto. Cambiar clave o modelo invalida esa aprobación; puede revocarse sin quitar la credencial.
-- La aprobación también confirma que se configuró un límite monetario en el proyecto API. La versión actual limita solicitudes y tokens por ejecución, pero no impone un límite mensual en USD dentro de Kodvian.
+- Al guardar una nueva clave, proveedor o modelo principal se invalida la verificación y la aprobación anteriores. Cambiar el modelo rápido no exige volver a probar, pero sí volver a aprobar el uso de datos reales.
+- Con OpenAI la prueba usa la Responses API con una instrucción fija y `store: false`, y puede generar un costo pequeño. Con Anthropic consulta el modelo en la Models API, sin generar texto ni costo. Ninguna prueba envía datos de negocio.
+- La configuración y prueba de conexión no habilitan conversaciones: un Administrador debe enviar un acuse explícito con la versión vigente de las condiciones de privacidad/retención y presupuesto. Cambiar clave, proveedor, modelo principal o modelo rápido invalida esa aprobación; puede revocarse sin quitar la credencial.
+- La aprobación también confirma que se configuró un límite monetario en el proyecto API. Además, un Administrador puede configurar en Kodvian precios por modelo y un tope mensual propio; al alcanzar el 100% el asistente queda pausado. Sin precios cargados no se estima costo ni se aplica ese tope.
 - La clave nunca aparece en respuestas API, logs ni interfaz después de guardarse. Para reemplazarla se introduce una nueva; para quitarla se usa la acción correspondiente.
-- El proveedor se valida contra `api.openai.com`; no se aceptan URLs arbitrarias.
+- El proveedor se limita a OpenAI o Anthropic; no se aceptan URLs arbitrarias.
 
-La disponibilidad de modelos, permisos y facturación depende de la cuenta API del cliente. El uso de conversaciones y herramientas L0 solo se permite con conexión verificada y aprobación vigente. Ver [Oficina Inteligente](../modules/oficina-inteligente.md) para catálogo, retención y pruebas.
+La disponibilidad de modelos, permisos y facturación depende de la cuenta API del cliente. Las llamadas al proveedor, las consultas y la preparación de acciones solo se permiten con conexión verificada y aprobación vigente. Confirmar o deshacer una acción ya preparada es una operación local y vuelve a validar permisos y sesión. Ver [Oficina Inteligente](../modules/oficina-inteligente.md) para catálogo, roles, retención y pruebas.

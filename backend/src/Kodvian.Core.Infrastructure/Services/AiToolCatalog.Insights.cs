@@ -334,6 +334,63 @@ public sealed partial class AiToolCatalog
         return (Wrap("clients.get", now, new { clientId }, output, [], null, null), Source("clients.get", "Kodvian.Core.Application.Clients", now, null, null, null, "/clientes"));
     }
 
+    private async Task<(JsonObject, AiSourceReferenceDto)> DeveloperContractsAsync(JsonObject args, DateTime now, CancellationToken ct)
+    {
+        var projectId = GetGuid(args, "projectId") ?? throw new AiToolRejectedException("Falta el proyecto. Buscalo con projects.list.");
+        var projectExists = await dbContext.Projects.AsNoTracking().AnyAsync(x => x.Id == projectId, ct);
+        if (!projectExists) throw new AiToolRejectedException("El proyecto indicado no existe. Buscalo con projects.list.");
+
+        var contracts = await developerContracts.GetByProjectAsync(projectId, ct);
+        var output = contracts.Select(x => new
+        {
+            x.Id,
+            x.ProjectId,
+            project = x.ProjectName,
+            x.DeveloperId,
+            developer = x.DeveloperName,
+            x.PaymentMode,
+            x.Percentage,
+            x.AgreedAmount,
+            x.Currency,
+            x.StartDate,
+            x.EndDate,
+            x.IsActive,
+            x.Notes
+        }).ToArray();
+        return (Wrap("developer_contracts.list", now, new { projectId }, new { contracts = output }, [], null, null),
+            Source("developer_contracts.list", "Kodvian.Core.Application.Developers", now, null, null, null, "/proyectos"));
+    }
+
+    private async Task<(JsonObject, AiSourceReferenceDto)> DeveloperPaymentsAsync(JsonObject args, DateTime now, CancellationToken ct)
+    {
+        var contractId = GetGuid(args, "contractId") ?? throw new AiToolRejectedException("Falta el contrato. Buscalo con developer_contracts.list.");
+        var contractExists = await dbContext.ProjectDeveloperContracts.AsNoTracking()
+            .AnyAsync(x => x.Id == contractId && x.DeletedAt == null, ct);
+        if (!contractExists) throw new AiToolRejectedException("El contrato indicado no existe. Buscalo con developer_contracts.list.");
+
+        var payments = await developerPayments.GetByContractAsync(contractId, ct);
+        var output = payments.Select(x => new
+        {
+            x.Id,
+            x.ContractId,
+            x.PaymentDate,
+            x.Amount,
+            x.Currency,
+            x.AppliedAmount,
+            x.AppliedCurrency,
+            x.FinancialMovementId,
+            x.Version,
+            x.IsActive,
+            x.PeriodYear,
+            x.PeriodMonth,
+            x.Reference,
+            x.Notes,
+            receipts = x.Receipts.Count
+        }).ToArray();
+        return (Wrap("developer_payments.list", now, new { contractId }, new { payments = output }, [], null, null),
+            Source("developer_payments.list", "Kodvian.Core.Application.Developers", now, null, null, null, "/finanzas"));
+    }
+
     private static JsonNode? Node(object value) => System.Text.Json.JsonSerializer.SerializeToNode(value);
 
     private static bool? GetBool(JsonObject args, string property)

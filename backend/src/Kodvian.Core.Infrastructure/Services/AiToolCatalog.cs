@@ -11,6 +11,7 @@ using Kodvian.Core.Application.Common.Models;
 using Kodvian.Core.Application.Common.Security;
 using Kodvian.Core.Application.Dashboard.Abstractions;
 using Kodvian.Core.Application.Dashboard.Requests;
+using Kodvian.Core.Application.Developers.Abstractions;
 using Kodvian.Core.Application.Finances.Abstractions;
 using Kodvian.Core.Application.Meetings.Abstractions;
 using Kodvian.Core.Application.Meetings.Requests;
@@ -28,6 +29,9 @@ namespace Kodvian.Core.Infrastructure.Services;
 public sealed partial class AiToolCatalog(
     IClientService clients,
     IProjectService projects,
+    IProjectDeveloperAssignmentService projectAssignments,
+    IProjectDeveloperContractService developerContracts,
+    IDeveloperPaymentService developerPayments,
     ITaskService tasks,
     IMeetingService meetings,
     IFinanceOverviewService finance,
@@ -40,7 +44,9 @@ public sealed partial class AiToolCatalog(
     private const int MaxPageSize = 25;
     private static readonly string[] TaskStatuses = ["Pendiente", "EnCurso", "Bloqueada", "Finalizada", "Cancelada"];
     private static readonly string[] ProjectStatuses = ["Planificacion", "EnCurso", "Pausado", "Finalizado", "Cancelado", "Presupuestado"];
+    private static readonly string[] ProjectPriorities = ["Baja", "Media", "Alta", "Urgente"];
     private static readonly string[] ClientStatuses = ["Prospecto", "Activo", "Pausado", "Finalizado", "Presupuestado"];
+    private static readonly string[] ContractPaymentModes = ["Percentage", "FixedAmount"];
     private static readonly string[] MeetingStatuses = Enum.GetNames<MeetingStatus>();
     private static readonly string[] Priorities = ["Baja", "Media", "Alta", "Urgente"];
     private static readonly string[] NewTaskStatuses = ["Pendiente", "EnCurso"];
@@ -48,6 +54,7 @@ public sealed partial class AiToolCatalog(
     private static readonly string[] MovementTypes = ["Ingreso", "Egreso"];
     private static readonly string[] MovementStatuses = ["Pendiente", "Cobrado", "Pagado", "Vencido", "Anulado"];
     private static readonly string[] CurrencyOptions = ["ARS", "USD"];
+    private static readonly string[] MovementScopes = ["project", "company"];
     private static readonly string[] PendingKinds = ["cobros", "pagos", "todos"];
     private static readonly string[] DayScopes = ["todo", "mio"];
     private static readonly TimeZoneInfo BuenosAiresTimeZone = ResolveBuenosAiresTimeZone();
@@ -81,6 +88,43 @@ public sealed partial class AiToolCatalog(
             [("date", DateSchema()), ("scope", EnumSchema(DayScopes))], []) },
         new() { Name = "projects.get", Description = "Ficha de un proyecto: estado, avance, fechas y días a la entrega, responsable, desarrolladores asignados, cantidad de tareas por estado, tareas atrasadas, próximas tareas, próximas reuniones y, con permiso de finanzas, cobrado/pagado y pendiente por moneda. Requiere projectId de projects.list.", RequiredPermissions = [PermissionCodes.ProjectsRead], Parameters = ObjectSchema(
             [("projectId", GuidSchema())], ["projectId"]) },
+        new() { Name = "developer_contracts.list", Description = "Lista los contratos de desarrolladores de un proyecto, con modalidad, porcentaje o monto acordado, vigencia y estado. Requiere projectId de projects.list y permisos financieros.", RequiredPermissions = [PermissionCodes.ProjectsRead, PermissionCodes.FinancesRead], Parameters = ObjectSchema(
+            [("projectId", GuidSchema())], ["projectId"]) },
+        new() { Name = "developer_payments.list", Description = "Lista los pagos registrados de un contrato de desarrollador, con sus versiones, períodos, importes y egreso asociado. Requiere contractId de developer_contracts.list.", RequiredPermissions = [PermissionCodes.FinancesRead], Parameters = ObjectSchema(
+            [("contractId", GuidSchema())], ["contractId"]) },
+        new() { Name = "projects.create", RequiresConfirmation = true, Description = "Prepara la creación de un proyecto para confirmación. Requiere clientId de clients.list y name; status, priority, fechas, presupuesto, avance, descripción y analista son opcionales.", RequiredPermissions = [PermissionCodes.ClientsRead, PermissionCodes.ProjectsRead, PermissionCodes.ProjectsWrite], Parameters = ObjectSchema(
+            [("clientId", GuidSchema()), ("name", StringSchema(200)), ("description", StringSchema(2000)), ("responsibleUserId", GuidSchema()), ("status", EnumSchema(ProjectStatuses)), ("priority", EnumSchema(ProjectPriorities)),
+             ("startDate", DateSchema()), ("estimatedDeliveryDate", DateSchema()), ("closingDate", DateSchema()), ("budget", NumberSchema(0, 1_000_000_000_000m)), ("progressPercentage", IntegerSchema(0, 100))], ["clientId", "name"]) },
+        new() { Name = "projects.update_status", RequiresConfirmation = true, Description = "Prepara el cambio de estado y/o avance de un proyecto para confirmación. Requiere projectId de projects.list y al menos status o progressPercentage.", RequiredPermissions = [PermissionCodes.ProjectsRead, PermissionCodes.ProjectsWrite], Parameters = ObjectSchema(
+            [("projectId", GuidSchema()), ("status", EnumSchema(ProjectStatuses)), ("progressPercentage", IntegerSchema(0, 100))], ["projectId"]) },
+        new() { Name = "projects.update", RequiresConfirmation = true, Description = "Prepara la edición completa de un proyecto para confirmación. Requiere projectId; solo cambia los campos enviados: cliente, nombre, descripción, color, analista, estado, prioridad, fechas, presupuesto, avance y activo.", RequiredPermissions = [PermissionCodes.ProjectsRead, PermissionCodes.ProjectsWrite], Parameters = ObjectSchema(
+            [("projectId", GuidSchema()), ("clientId", GuidSchema()), ("name", StringSchema(200)), ("description", StringSchema(2000)), ("clearDescription", BooleanSchema()),
+             ("calendarColor", StringSchema(20)), ("responsibleUserId", GuidSchema()), ("clearResponsible", BooleanSchema()), ("status", EnumSchema(ProjectStatuses)), ("priority", EnumSchema(ProjectPriorities)),
+             ("startDate", DateSchema()), ("estimatedDeliveryDate", DateSchema()), ("closingDate", DateSchema()), ("budget", NumberSchema(0, 1_000_000_000_000m)),
+             ("progressPercentage", IntegerSchema(0, 100)), ("isActive", BooleanSchema()), ("expectedUpdatedAt", StringSchema(40))], ["projectId"]) },
+        new() { Name = "projects.assign_developer", RequiresConfirmation = true, Description = "Prepara la asignación de un desarrollador activo a un proyecto para confirmación. Requiere projectId de projects.list y developerId de people.list; notes es opcional.", RequiredPermissions = [PermissionCodes.ProjectsRead, PermissionCodes.ProjectsWrite], Parameters = ObjectSchema(
+            [("projectId", GuidSchema()), ("developerId", GuidSchema()), ("notes", StringSchema(1000))], ["projectId", "developerId"]) },
+        new() { Name = "projects.unassign_developer", RequiresConfirmation = true, Description = "Prepara la desactivación de la asignación de un desarrollador a un proyecto para confirmación. Requiere projectId y developerId.", RequiredPermissions = [PermissionCodes.ProjectsRead, PermissionCodes.ProjectsWrite], Parameters = ObjectSchema(
+            [("projectId", GuidSchema()), ("developerId", GuidSchema())], ["projectId", "developerId"]) },
+        new() { Name = "developer_contracts.create", RequiresConfirmation = true, Description = "Prepara crear un contrato de desarrollador para confirmación. Requiere projectId, developerId y paymentMode; percentage es para Percentage, agreedAmount y currency para FixedAmount. startDate, endDate y notes son opcionales.", RequiredPermissions = [PermissionCodes.ProjectsRead, PermissionCodes.ProjectsWrite, PermissionCodes.FinancesRead, PermissionCodes.FinancesWrite], Parameters = ObjectSchema(
+            [("projectId", GuidSchema()), ("developerId", GuidSchema()), ("paymentMode", EnumSchema(ContractPaymentModes)), ("percentage", NumberSchema(0.01m, 100m)), ("agreedAmount", NumberSchema(0.01m, 1_000_000_000_000m)),
+             ("currency", EnumSchema(CurrencyOptions)), ("startDate", DateSchema()), ("endDate", DateSchema()), ("notes", StringSchema(1000))], ["projectId", "developerId", "paymentMode"]) },
+        new() { Name = "developer_contracts.update", RequiresConfirmation = true, Description = "Prepara editar un contrato de desarrollador para confirmación. Solo cambia los campos enviados; usa clearEndDate o clearNotes para quitar valores. Si ya tiene pagos, no permite cambiar persona, modalidad ni moneda.", RequiredPermissions = [PermissionCodes.ProjectsRead, PermissionCodes.ProjectsWrite, PermissionCodes.FinancesRead, PermissionCodes.FinancesWrite], Parameters = ObjectSchema(
+            [("contractId", GuidSchema()), ("developerId", GuidSchema()), ("paymentMode", EnumSchema(ContractPaymentModes)), ("percentage", NumberSchema(0.01m, 100m)), ("agreedAmount", NumberSchema(0.01m, 1_000_000_000_000m)),
+             ("currency", EnumSchema(CurrencyOptions)), ("startDate", DateSchema()), ("endDate", DateSchema()), ("clearEndDate", BooleanSchema()), ("notes", StringSchema(1000)), ("clearNotes", BooleanSchema()),
+             ("isActive", BooleanSchema()), ("expectedUpdatedAt", StringSchema(40))], ["contractId"]) },
+        new() { Name = "developer_contracts.cancel", RequiresConfirmation = true, Description = "Prepara anular un contrato de desarrollador y sus pagos y egresos para confirmación. Solo está permitido para proyectos cancelados; requiere contractId de developer_contracts.list.", RequiredPermissions = [PermissionCodes.FinancesRead, PermissionCodes.FinancesWrite], Parameters = ObjectSchema(
+            [("contractId", GuidSchema()), ("expectedUpdatedAt", StringSchema(40))], ["contractId"]) },
+        new() { Name = "developer_payments.create", RequiresConfirmation = true, Description = "Prepara registrar un pago a un desarrollador para confirmación. Requiere contractId, importes y monedas de pago y de aplicación; paymentDate y período se pueden omitir para usar hoy y su mes. existingMovementId vincula un egreso existente sin duplicarlo.", RequiredPermissions = [PermissionCodes.FinancesRead, PermissionCodes.FinancesWrite], Parameters = ObjectSchema(
+            [("contractId", GuidSchema()), ("paymentDate", DateSchema()), ("amount", NumberSchema(0.01m, 1_000_000_000m)), ("currency", EnumSchema(CurrencyOptions)), ("appliedCurrency", EnumSchema(CurrencyOptions)),
+             ("appliedAmount", NumberSchema(0.01m, 1_000_000_000_000m)), ("periodYear", IntegerSchema(2000, 2100)), ("periodMonth", IntegerSchema(1, 12)), ("existingMovementId", GuidSchema()),
+             ("reference", StringSchema(120)), ("notes", StringSchema(1000))], ["contractId", "amount", "currency", "appliedCurrency", "appliedAmount"]) },
+        new() { Name = "developer_payments.update", RequiresConfirmation = true, Description = "Prepara corregir un pago de desarrollador y su egreso vinculado para confirmación. Requiere paymentId; conserva los campos omitidos y valida expectedVersion para evitar sobrescribir cambios.", RequiredPermissions = [PermissionCodes.FinancesRead, PermissionCodes.FinancesWrite], Parameters = ObjectSchema(
+            [("paymentId", GuidSchema()), ("paymentDate", DateSchema()), ("amount", NumberSchema(0.01m, 1_000_000_000m)), ("currency", EnumSchema(CurrencyOptions)), ("appliedCurrency", EnumSchema(CurrencyOptions)),
+             ("appliedAmount", NumberSchema(0.01m, 1_000_000_000_000m)), ("periodYear", IntegerSchema(2000, 2100)), ("periodMonth", IntegerSchema(1, 12)), ("existingMovementId", GuidSchema()),
+             ("reference", StringSchema(120)), ("clearReference", BooleanSchema()), ("notes", StringSchema(1000)), ("clearNotes", BooleanSchema()), ("expectedVersion", GuidSchema())], ["paymentId"]) },
+        new() { Name = "developer_payments.cancel", RequiresConfirmation = true, Description = "Prepara anular un pago de desarrollador y su egreso vinculado para confirmación. Requiere paymentId de developer_payments.list y expectedVersion opcional; siempre se vuelve a validar la versión.", RequiredPermissions = [PermissionCodes.FinancesRead, PermissionCodes.FinancesWrite], Parameters = ObjectSchema(
+            [("paymentId", GuidSchema()), ("expectedVersion", GuidSchema())], ["paymentId"]) },
         new() { Name = "clients.get", Description = "Ficha de un cliente: estado, proyectos con avance, próximas reuniones y, con permiso de finanzas, saldo pendiente y vencido por moneda y fecha del último cobro. No incluye datos de contacto ni fiscales. Requiere clientId de clients.list.", RequiredPermissions = [PermissionCodes.ClientsRead], Parameters = ObjectSchema(
             [("clientId", GuidSchema())], ["clientId"]) },
         new() { Name = "tasks.create", RequiresConfirmation = true, Description = "Prepara la creación de una tarea para que el usuario la confirme; no la crea. Requiere projectId (de projects.list) y title. Asigná con developerId (desarrollador de people.list) o responsibleUserId (usuario de people.list), no ambos. Fechas en yyyy-MM-dd.", RequiredPermissions = [PermissionCodes.TasksRead, PermissionCodes.TasksWrite], Parameters = ObjectSchema(
@@ -88,6 +132,8 @@ public sealed partial class AiToolCatalog(
              ("priority", EnumSchema(Priorities)), ("status", EnumSchema(NewTaskStatuses)), ("developerId", GuidSchema()), ("responsibleUserId", GuidSchema())], ["projectId", "title"]) },
         new() { Name = "tasks.update_status", RequiresConfirmation = true, Description = "Prepara el cambio de estado de una tarea para que el usuario lo confirme; no lo aplica. Requiere taskId (de tasks.list) y el estado nuevo.", RequiredPermissions = [], AnyOfPermissions = [PermissionCodes.TasksWrite, PermissionCodes.DeveloperTasksStatusWrite], Parameters = ObjectSchema(
             [("taskId", GuidSchema()), ("status", EnumSchema(TaskStatuses))], ["taskId", "status"]) },
+        new() { Name = "tasks.delete", RequiresConfirmation = true, Description = "Prepara la eliminación definitiva de una tarea cancelada para confirmación. Requiere taskId de tasks.list; las tareas activas deben cancelarse primero.", RequiredPermissions = [PermissionCodes.TasksRead, PermissionCodes.TasksWrite], Parameters = ObjectSchema(
+            [("taskId", GuidSchema())], ["taskId"]) },
         new() { Name = "meetings.create", RequiresConfirmation = true, Description = "Prepara la creación de una reunión en la agenda para que el usuario la confirme; no la crea. Requiere projectId (de projects.list), title y startsAt en hora local de Buenos Aires (yyyy-MM-ddTHH:mm). Indicá endsAt o durationMinutes (por defecto 60). Participantes: ids de usuarios de people.list.", RequiredPermissions = [PermissionCodes.MeetingsRead, PermissionCodes.MeetingsWrite], Parameters = ObjectSchema(
             [("projectId", GuidSchema()), ("title", StringSchema(200)), ("startsAt", LocalDateTimeSchema()), ("endsAt", LocalDateTimeSchema()), ("durationMinutes", IntegerSchema(15, 480)),
              ("description", StringSchema(2000)), ("location", StringSchema(300)), ("participantIds", GuidArraySchema(20))], ["projectId", "title", "startsAt"]) },
@@ -98,11 +144,24 @@ public sealed partial class AiToolCatalog(
             [("meetingId", GuidSchema()), ("startsAt", LocalDateTimeSchema()), ("endsAt", LocalDateTimeSchema()), ("durationMinutes", IntegerSchema(15, 480)), ("title", StringSchema(200)), ("location", StringSchema(300))], ["meetingId"]) },
         new() { Name = "meetings.cancel", RequiresConfirmation = true, Description = "Prepara la cancelación de una reunión para que el usuario la confirme. Requiere meetingId de meetings.list.", RequiredPermissions = [PermissionCodes.MeetingsRead, PermissionCodes.MeetingsCancel], Parameters = ObjectSchema(
             [("meetingId", GuidSchema())], ["meetingId"]) },
-        new() { Name = "finance.create_movement", RequiresConfirmation = true, Description = "Prepara el registro de un ingreso o gasto operativo de la empresa para que el usuario lo confirme. Requiere type, amount, currency, description y category (nombre de la categoría; si no sabés cuál, enviá la más parecida y la herramienta devuelve las opciones). settled=true si ya se cobró o pagó (con fecha date, no futura); si no, queda pendiente con dueDate opcional.", RequiredPermissions = [PermissionCodes.FinancesRead, PermissionCodes.FinancesWrite], Parameters = ObjectSchema(
+        new() { Name = "finance.create_movement", RequiresConfirmation = true, Description = "Prepara el registro de un ingreso o gasto operativo para que el usuario lo confirme. Requiere type, amount, currency, description y category. scope es project para asociarlo a un proyecto o company para un gasto general de Kodvian; dentro de un proyecto, projectId puede omitirse y se usa el contexto actual. Los ingresos siempre requieren proyecto. settled=true si ya se cobró o pagó (con fecha date, no futura); si no, queda pendiente con dueDate opcional.", RequiredPermissions = [PermissionCodes.FinancesRead, PermissionCodes.FinancesWrite], Parameters = ObjectSchema(
             [("type", EnumSchema(MovementTypes)), ("amount", NumberSchema(0.01m, 1_000_000_000m)), ("currency", EnumSchema(CurrencyOptions)), ("description", StringSchema(300)), ("category", StringSchema(100)),
-             ("date", DateSchema()), ("settled", BooleanSchema()), ("dueDate", DateSchema()), ("clientId", GuidSchema()), ("projectId", GuidSchema())], ["type", "amount", "currency", "description"]) },
+               ("date", DateSchema()), ("settled", BooleanSchema()), ("dueDate", DateSchema()), ("scope", EnumSchema(MovementScopes)), ("clientId", GuidSchema()), ("projectId", GuidSchema())], ["type", "amount", "currency", "description"]) },
+        new() { Name = "finance.settle_movement", RequiresConfirmation = true, Description = "Prepara marcar como cobrado un ingreso o pagado un egreso pendiente o vencido. Requiere movementId de finance.list_movements o finance.list_pending; settlementDate es opcional y por defecto es hoy, nunca puede ser futura.", RequiredPermissions = [PermissionCodes.FinancesRead, PermissionCodes.FinancesWrite], Parameters = ObjectSchema(
+            [("movementId", GuidSchema()), ("settlementDate", DateSchema())], ["movementId"]) },
+        new() { Name = "finance.update_movement", RequiresConfirmation = true, Description = "Prepara corregir un movimiento financiero para confirmación. Requiere movementId y permite cambiar descripción, importe, categoría, fecha del movimiento, vencimiento y estado; para cobrar o pagar indicá settlementDate. No modifica moneda ni proyecto, y vuelve a validar la versión actual.", RequiredPermissions = [PermissionCodes.FinancesRead, PermissionCodes.FinancesWrite], Parameters = ObjectSchema(
+            [("movementId", GuidSchema()), ("description", StringSchema(300)), ("amount", NumberSchema(0.01m, 1_000_000_000m)), ("category", StringSchema(100)),
+             ("date", DateSchema()), ("dueDate", DateSchema()), ("status", EnumSchema(MovementStatuses)), ("settlementDate", DateSchema()), ("expectedVersion", GuidSchema())], ["movementId"]) },
         new() { Name = "clients.create_prospect", RequiresConfirmation = true, Description = "Prepara el alta de un cliente en estado Prospecto para que el usuario la confirme. Requiere el nombre comercial; serviceType opcional.", RequiredPermissions = [PermissionCodes.ClientsRead, PermissionCodes.ClientsWrite], Parameters = ObjectSchema(
             [("name", StringSchema(160)), ("serviceType", StringSchema(120))], ["name"]) },
+        new() { Name = "clients.update_status", RequiresConfirmation = true, Description = "Prepara el cambio de estado de un cliente para confirmación. Requiere clientId de clients.list y el estado nuevo.", RequiredPermissions = [PermissionCodes.ClientsRead, PermissionCodes.ClientsWrite], Parameters = ObjectSchema(
+            [("clientId", GuidSchema()), ("status", EnumSchema(ClientStatuses))], ["clientId", "status"]) },
+        new() { Name = "clients.update", RequiresConfirmation = true, Description = "Prepara la edición completa de un cliente para confirmación. Requiere clientId; solo cambia los campos enviados, incluidos nombre comercial, datos de contacto, servicio, facturación, estado, notas y activo.", RequiredPermissions = [PermissionCodes.ClientsRead, PermissionCodes.ClientsWrite], Parameters = ObjectSchema(
+            [("clientId", GuidSchema()), ("commercialName", StringSchema(160)), ("legalName", StringSchema(200)), ("taxId", StringSchema(50)),
+             ("contactName", StringSchema(160)), ("contactEmail", StringSchema(200)), ("contactPhone", StringSchema(60)), ("address", StringSchema(250)),
+             ("city", StringSchema(100)), ("province", StringSchema(100)), ("country", StringSchema(100)), ("status", EnumSchema(ClientStatuses)),
+             ("serviceType", StringSchema(120)), ("monthlyAmount", NumberSchema(0, 1_000_000_000_000m)), ("billingDay", IntegerSchema(1, 31)),
+             ("notes", StringSchema(2000)), ("isActive", BooleanSchema()), ("expectedUpdatedAt", StringSchema(40))], ["clientId"]) },
         new() { Name = "preferences.update", RequiresConfirmation = true, Description = "Prepara guardar preferencias personales del usuario para que las confirme: moneda que se muestra primero, duración por defecto de reuniones, prioridad por defecto de tareas, estilo de respuesta (breve o detallado), alcance por defecto (todo o mio) e indicaciones libres. Solo enviá lo que cambia.", RequiredPermissions = [], Parameters = ObjectSchema(
             [("preferredCurrency", EnumSchema(CurrencyOptions)), ("defaultMeetingMinutes", IntegerSchema(15, 480)), ("defaultTaskPriority", EnumSchema(Priorities)),
              ("responseStyle", EnumSchema(["breve", "detallado"])), ("defaultScope", EnumSchema(DayScopes)), ("notes", StringSchema(500)), ("clearNotes", BooleanSchema())], []) }
@@ -189,6 +248,8 @@ public sealed partial class AiToolCatalog(
                 "my_day.get" => await MyDayAsync(actor, arguments, now, cancellationToken),
                 "projects.get" => await ProjectDetailAsync(actor, arguments, now, cancellationToken),
                 "clients.get" => await ClientDetailAsync(actor, arguments, now, cancellationToken),
+                "developer_contracts.list" => await DeveloperContractsAsync(arguments, now, cancellationToken),
+                "developer_payments.list" => await DeveloperPaymentsAsync(arguments, now, cancellationToken),
                 _ => throw new AiToolRejectedException("La herramienta solicitada no está habilitada.")
             }, cancellationToken);
 
@@ -269,15 +330,17 @@ public sealed partial class AiToolCatalog(
 
     private Task<AiActionProposalDto> PrepareActionAsync(string toolName, AiExecutionContext actor, JsonObject args, DateTime now, CancellationToken ct) => toolName switch
     {
-        "tasks.create" => PrepareTaskCreateAsync(args, ct),
+        "tasks.create" => PrepareTaskCreateAsync(actor, args, ct),
         "tasks.update_status" => PrepareTaskStatusAsync(actor, args, ct),
+        "tasks.delete" => PrepareTaskDeleteAsync(args, ct),
         "meetings.create" => PrepareMeetingCreateAsync(actor, args, ct),
         _ => PrepareExtendedActionAsync(toolName, actor, args, now, ct)
     };
 
-    private async Task<AiActionProposalDto> PrepareTaskCreateAsync(JsonObject args, CancellationToken ct)
+    private async Task<AiActionProposalDto> PrepareTaskCreateAsync(AiExecutionContext actor, JsonObject args, CancellationToken ct)
     {
-        var projectId = GetGuid(args, "projectId") ?? throw new AiToolRejectedException("Falta el proyecto de la tarea.");
+        var projectId = GetGuid(args, "projectId") ?? actor.RequestContext?.ProjectId
+            ?? throw new AiToolRejectedException("Falta el proyecto de la tarea.");
         var title = GetString(args, "title", 200)?.Trim();
         if (string.IsNullOrWhiteSpace(title)) throw new AiToolRejectedException("Falta el título de la tarea.");
         var description = GetString(args, "description", 2000)?.Trim();
@@ -353,7 +416,8 @@ public sealed partial class AiToolCatalog(
 
     private async Task<AiActionProposalDto> PrepareMeetingCreateAsync(AiExecutionContext actor, JsonObject args, CancellationToken ct)
     {
-        var projectId = GetGuid(args, "projectId") ?? throw new AiToolRejectedException("Falta el proyecto de la reunión.");
+        var projectId = GetGuid(args, "projectId") ?? actor.RequestContext?.ProjectId
+            ?? throw new AiToolRejectedException("Falta el proyecto de la reunión.");
         var title = GetString(args, "title", 200)?.Trim();
         if (string.IsNullOrWhiteSpace(title)) throw new AiToolRejectedException("Falta el título de la reunión.");
         var startsAt = GetLocalDateTime(args, "startsAt") ?? throw new AiToolRejectedException("Falta la fecha y hora de inicio.");

@@ -3,9 +3,9 @@ import { Injectable, inject } from '@angular/core';
 import { map, Observable } from 'rxjs';
 
 import { ApiResponse } from '../../core/auth/auth.models';
-import { AiActionBatchResolution, AiActionResolution, AiBriefing, AiConversation, AiMessage, AiUserPreferences, AiConversationDetail, AiSendResult, AiStreamEvent, Paged } from './intelligent-office.models';
+import { AiActionBatchResolution, AiActionResolution, AiBriefing, AiConversation, AiMessage, AiUserPreferences, AiConversationDetail, AiRequestContext, AiSendResult, AiStreamEvent, Paged } from './intelligent-office.models';
 
-/** El streaming no está disponible: hay que usar el envío común. */
+/** Error usado para caer al envío común cuando el streaming no puede iniciarse. */
 export class StreamUnavailableError extends Error {
   constructor() { super('stream_unavailable'); }
 }
@@ -69,9 +69,9 @@ export class IntelligentOfficeService {
       { value }, { withCredentials: true }).pipe(map(response => response.data));
   }
 
-  send(id: string, content: string, clientRequestId: string, pageContext: string | null = null): Observable<AiSendResult> {
+  send(id: string, content: string, clientRequestId: string, pageContext: string | null = null, context: AiRequestContext | null = null): Observable<AiSendResult> {
     return this.http.post<ApiResponse<AiSendResult>>(`${this.baseUrl}/${encodeURIComponent(id)}/messages`,
-      { content, clientRequestId, pageContext }, { withCredentials: true }).pipe(map(response => response.data));
+      { content, clientRequestId, pageContext, context }, { withCredentials: true }).pipe(map(response => response.data));
   }
 
   /**
@@ -80,7 +80,7 @@ export class IntelligentOfficeService {
    * Si el streaming no está disponible (ruta inexistente, sesión vencida, error de red antes de empezar)
    * emite StreamUnavailableError para que la pantalla use el envío común como respaldo.
    */
-  sendStream(id: string, content: string, clientRequestId: string, pageContext: string | null = null): Observable<AiStreamEvent> {
+  sendStream(id: string, content: string, clientRequestId: string, pageContext: string | null = null, context: AiRequestContext | null = null): Observable<AiStreamEvent> {
     const url = `${this.baseUrl}/${encodeURIComponent(id)}/messages/stream`;
     return new Observable<AiStreamEvent>(subscriber => {
       const controller = new AbortController();
@@ -91,7 +91,7 @@ export class IntelligentOfficeService {
             method: 'POST',
             credentials: 'include',
             headers: { 'Content-Type': 'application/json', Accept: 'text/event-stream' },
-            body: JSON.stringify({ content, clientRequestId, pageContext }),
+            body: JSON.stringify({ content, clientRequestId, pageContext, context }),
             signal: controller.signal
           });
         } catch {

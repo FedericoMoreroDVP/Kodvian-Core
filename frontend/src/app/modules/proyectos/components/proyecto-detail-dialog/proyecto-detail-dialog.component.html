@@ -84,5 +84,6 @@
   </div>
 </mat-dialog-content>
 <mat-dialog-actions align="end" class="dialog-actions">
+  <button mat-stroked-button type="button" (click)="abrirAsistente()" [disabled]="guardandoEnlace">Preguntarle a la IA sobre este proyecto</button>
   <button mat-flat-button color="primary" class="action-close" mat-dialog-close [disabled]="guardandoEnlace">Cerrar</button>
 </mat-dialog-actions>

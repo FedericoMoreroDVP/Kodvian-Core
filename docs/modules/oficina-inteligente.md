@@ -1,11 +1,11 @@
 # Oficina Inteligente
 
-Asistente con IA de Kodvian Core. Responde consultas con datos verificables de la empresa y prepara acciones (tareas, reuniones, movimientos, prospectos) que el usuario confirma con un botón. Funciona con OpenAI o con Claude (Anthropic).
+Asistente con IA de Kodvian Core. Responde consultas con datos verificables de la empresa y prepara acciones (proyectos, clientes, tareas, reuniones, movimientos, contratos y pagos de desarrolladores) que el usuario confirma con un botón. Funciona con OpenAI o con Claude (Anthropic).
 
 ## Quién lo usa
 
 - Cualquier usuario con el permiso `ai.office.use`: lo tienen todos los roles (Administrador, Operativo, Analista, Desarrollador y Solo lectura).
-- Cada herramienta exige además sus permisos de dominio y recorta los datos según el rol. Se revalidan al ejecutar la herramienta, al confirmar una acción y al deshacerla.
+- Cada herramienta exige además sus permisos de dominio y recorta los datos según el rol. Los permisos y la sesión se revalidan al ejecutar, confirmar o deshacer; la aprobación de datos reales se exige para las llamadas al proveedor y para preparar propuestas.
   - Un Desarrollador solo ve su día, sus tareas y sus reuniones, y solo puede cambiar el estado de sus propias tareas.
   - Operativo y Analista ven lo operativo (proyectos, tareas, clientes, agenda) pero no finanzas ni el panel ejecutivo.
   - Solo lectura usa únicamente herramientas de consulta (proyectos, tareas, clientes, agenda y equipo): no puede proponer ni confirmar acciones sobre datos de la empresa; solo puede guardar sus propias preferencias del asistente.
@@ -29,7 +29,7 @@ Antes de habilitar consultas con datos reales, el Administrador debe probar la c
 - **Respuesta en vivo** (`POST /api/ai/conversations/{id}/messages/stream`, server-sent events): eventos `status` ("Consultando tareas…"), `delta` (texto), `reset`, `done` y `error`. OpenAI usa `stream=true` en la Responses API y Claude `CreateStreaming` del SDK. El endpoint común `POST …/messages` queda como respaldo.
 - **Sugerencias de seguimiento**: el modelo cierra cada respuesta con `[[sugerencias: …]]`; el backend las separa del texto (`AiMessages.SuggestionsJson`) y la pantalla las muestra como botones.
 - **Respuestas sin fuente**: si no consultó datos se guardan igual con `Grounded = false` y la pantalla muestra "Sin datos consultados".
-- **Errores de herramientas**: las validaciones y los rechazos de dominio vuelven al modelo como error de herramienta (con Claude, `tool_result` con `is_error`) para que lo explique o pida el dato que falta. Solo la sesión o la aprobación revocadas cortan la ejecución.
+- **Errores de herramientas**: las validaciones y los rechazos de dominio vuelven al modelo como error de herramienta (con Claude, `tool_result` con `is_error`) para que lo explique o pida el dato que falta. Durante una corrida, solo la sesión o la aprobación revocadas cortan la ejecución; confirmar o deshacer una propuesta existente es una operación local.
 - **Memoria entre turnos**: de cada resultado se guardan solo pares tipo/nombre/id (`AiMessages.ContextJson`) y se agregan al historial del modelo, así entiende "ese proyecto" sin volver a buscar. No se guardan montos.
 - **Límites por ejecución**: 6 llamadas al modelo, 12 herramientas y 5 acciones propuestas. Claude usa prompt caching automático. OpenAI: hasta 4000 tokens de salida y 120 s de espera.
 
@@ -48,6 +48,8 @@ Antes de habilitar consultas con datos reales, el Administrador debe probar la c
 | `meetings.list` | `meetings.read` | Reuniones del alcance del usuario; sin fechas, los próximos 7 días |
 | `my_day.get` | cualquiera de tareas, agenda o finanzas | Tareas que vencen y atrasadas, reuniones y cobros del día |
 | `people.list` | `team.read`, `tasks.write` o `meetings.write` | Id y nombre de usuarios y desarrolladores activos |
+| `developer_contracts.list` | `projects.read` + `finances.read` | Contratos de desarrolladores de un proyecto |
+| `developer_payments.list` | `finances.read` | Pagos y versiones de un contrato |
 
 Las listas usan un máximo de 25 registros y los períodos un máximo de 90 días.
 
@@ -55,14 +57,30 @@ Las listas usan un máximo de 25 registros y los períodos un máximo de 90 día
 
 | Acción | Permisos | Deshacer (15 min) |
 |---|---|---|
+| `projects.create` | `clients.read` + `projects.read` + `projects.write` | No |
+| `projects.update_status` | `projects.read` + `projects.write` | No |
+| `projects.update` | `projects.read` + `projects.write` | No |
+| `projects.assign_developer` | `projects.read` + `projects.write` | No |
+| `projects.unassign_developer` | `projects.read` + `projects.write` | No |
 | `tasks.create` | `tasks.read` + `tasks.write` | Sí (si nadie la modificó) |
 | `tasks.update` (reprogramar, prioridad, título, reasignar) | `tasks.read` + `tasks.write` | Sí (si nadie la modificó) |
 | `tasks.update_status` | `tasks.write`, o `developer.tasks.status.write` solo en tareas propias | Sí |
+| `tasks.delete` | `tasks.read` + `tasks.write` | No; solo elimina tareas canceladas |
 | `meetings.create` | `meetings.read` + `meetings.write` | Sí (queda cancelada) |
 | `meetings.update` (mover, duración, título, ubicación) | `meetings.read` + `meetings.write` | Sí (si nadie la modificó) |
 | `meetings.cancel` | `meetings.read` + `meetings.cancel` | No |
 | `finance.create_movement` | `finances.read` + `finances.write` | No |
+| `finance.settle_movement` | `finances.read` + `finances.write` | No |
+| `finance.update_movement` | `finances.read` + `finances.write` | No |
 | `clients.create_prospect` | `clients.read` + `clients.write` | No |
+| `clients.update_status` | `clients.read` + `clients.write` | No |
+| `clients.update` | `clients.read` + `clients.write` | No |
+| `developer_contracts.create` | `projects.read` + `projects.write` + `finances.read` + `finances.write` | No |
+| `developer_contracts.update` | `projects.read` + `projects.write` + `finances.read` + `finances.write` | No |
+| `developer_contracts.cancel` | `finances.read` + `finances.write` | No; solo proyectos cancelados |
+| `developer_payments.create` | `finances.read` + `finances.write` | No |
+| `developer_payments.update` | `finances.read` + `finances.write` | No |
+| `developer_payments.cancel` | `finances.read` + `finances.write` | No |
 | `preferences.update` | `ai.office.use` | Sí |
 
 Flujo:
@@ -103,7 +121,7 @@ Flujo:
 
 - Las conversaciones y mensajes permanecen hasta que su propietario los elimina; el borrado elimina conversación, mensajes, ejecuciones y acciones.
 - La auditoría conserva actor, herramienta, decisión (`Allowed`, `Denied`, `Proposed`, `Confirmed`, `Cancelled`, `Expired`, `Failed`, `Undone`, `Feedback`, etc.), resultado técnico, identificadores de correlación y fecha durante 90 días. No almacena pregunta, respuesta ni payloads de herramientas.
-- Límite de 10 solicitudes de mensaje por minuto por instalación.
+- Límite de 10 solicitudes de mensaje por minuto por usuario autenticado (la partición de respaldo usa la IP).
 
 ## Migraciones
 

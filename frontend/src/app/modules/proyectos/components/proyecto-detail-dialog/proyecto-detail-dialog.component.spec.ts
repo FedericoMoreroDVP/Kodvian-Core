@@ -4,6 +4,8 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
+import { provideRouter } from '@angular/router';
+import { Router } from '@angular/router';
 import { of } from 'rxjs';
 import { AuthSessionService } from '../../../../core/auth/auth-session.service';
 import { isValidGoogleDriveLink } from '../../models/project-drive-link.model';
@@ -20,8 +22,9 @@ describe('Documentación del proyecto: enlace de Drive', () => {
     permissions = ['projects.documents.read', 'projects.documents.write'];
     TestBed.configureTestingModule({ imports: [ProyectoDetailDialogComponent], providers: [
       provideHttpClient(), provideHttpClientTesting(), provideNoopAnimations(),
+      provideRouter([]),
       { provide: MAT_DIALOG_DATA, useValue: { id: 'project', name: 'Proyecto', isActive: true } },
-      { provide: MatDialogRef, useValue: { disableClose: false } },
+      { provide: MatDialogRef, useValue: { disableClose: false, close: jasmine.createSpy('close') } },
       { provide: MatSnackBar, useValue: jasmine.createSpyObj('snack', ['open']) },
       { provide: AuthSessionService, useValue: { ensureSessionLoaded: () => of({ permissions }) } }
     ] });
@@ -101,5 +104,14 @@ describe('Documentación del proyecto: enlace de Drive', () => {
       'https://drive.google.com\\@evil.com/folder', 'https://drive.google.com/' + 'a'.repeat(2048)]) {
       expect(isValidGoogleDriveLink(invalid)).withContext(invalid).toBeFalse();
     }
+  });
+
+  it('abre Oficina Inteligente con el proyecto actual como contexto', () => {
+    fixture = TestBed.createComponent(ProyectoDetailDialogComponent);
+    const navigate = spyOn(TestBed.inject(Router), 'navigate').and.resolveTo(true);
+    fixture.componentInstance.abrirAsistente();
+    expect(navigate).toHaveBeenCalledWith(['/oficina-inteligente'], {
+      queryParams: { ctx: '/proyectos', entityType: 'project', entityId: 'project', projectId: 'project' }
+    });
   });
 });

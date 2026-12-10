@@ -20,7 +20,7 @@ Kodvian usa **un solo proveedor a la vez** para toda la instalación. Todas las 
 ### 2. Poner un límite de gasto
 
 1. En **Settings → Limits** (del proyecto que vas a usar), configurá un límite mensual.
-2. Kodvian todavía no tiene un tope de gasto propio, así que este límite es la protección real contra consumos inesperados.
+2. Configurá también el tope mensual propio de Kodvian desde **Administración → Uso de IA**. El límite del proveedor sigue siendo recomendable como segunda protección contra consumos inesperados.
 
 ### 3. Crear la clave
 
@@ -73,12 +73,12 @@ Los precios vigentes están en la página de precios de Anthropic.
 5. Si la prueba dice "La conexión con el proveedor y el modelo funciona", revisá las condiciones de privacidad y retención del proveedor, tildá la confirmación y tocá **Aprobar uso de datos reales**.
 6. Andá a **Oficina Inteligente** y hacé una consulta, por ejemplo "¿Qué tareas vencen en los próximos siete días?".
 
-Sin la aprobación del paso 5, el chat queda bloqueado. La aprobación queda atada al proveedor y al modelo.
+Sin la aprobación del paso 5, el chat queda bloqueado. La aprobación queda atada al proveedor, al modelo principal y al modelo rápido opcional.
 
 ## Cambiar de proveedor o de modelo
 
 - **Cambiar de proveedor** (por ejemplo de OpenAI a Anthropic) exige cargar la clave del nuevo proveedor: la clave guardada pertenece al anterior y Kodvian no la reutiliza.
-- Cambiar de proveedor, de modelo o de clave **invalida la verificación y la aprobación**: hay que volver a probar la conexión y aprobar el uso de datos reales.
+- Cambiar de proveedor, de modelo principal o de clave **invalida la verificación y la aprobación**: hay que volver a probar la conexión y aprobar el uso de datos reales. Cambiar solo el modelo rápido conserva la verificación, pero exige volver a aprobar el uso de datos reales.
 - Las conversaciones anteriores se conservan; las nuevas consultas usan el proveedor actual.
 
 ## Rotar o revocar una clave
@@ -99,9 +99,11 @@ Para cortar el acceso de inmediato: **Revocar aprobación** en Kodvian, o **Quit
 | "El proveedor no pudo completar la consulta…" | Muchas veces es **falta de saldo**. | Cargá crédito en Billing y reintentá. |
 | "Claude no respondió esta consulta por sus políticas de uso…" | El modelo declinó esa consulta puntual. | Reformulá la pregunta. |
 | "Ingresa la clave API del nuevo proveedor…" | Cambiaste de proveedor sin cargar clave. | Pegá la clave del proveedor nuevo. |
-| "Se alcanzó el límite temporal de consultas…" | Límite propio de Kodvian: 10 consultas por minuto por instalación. | Esperá un minuto. |
+| "Se alcanzó el límite temporal de consultas…" | Límite propio de Kodvian: 10 consultas por minuto por usuario autenticado. | Esperá un minuto. |
 | La API no arranca y el log menciona `AiEncryption` | Falta o está mal el certificado de cifrado. | Ver [Diagnóstico de inicio: AiEncryption](operacion-con-asistente.md#diagnóstico-de-inicio-aiencryption). |
 
 ## Qué se envía al proveedor
 
-Solo la pregunta del usuario, el historial reciente de esa conversación y los datos mínimos que devuelven las herramientas de solo lectura (ver [Oficina Inteligente](modules/oficina-inteligente.md)). No se envían contactos, CUIT, montos mensuales de clientes, notas, enlaces de reuniones ni archivos.
+El proveedor recibe el prompt de sistema (fecha y hora de Buenos Aires, capacidades, preferencias y, si corresponde, la pantalla de origen), la pregunta, el historial reciente, los esquemas de las herramientas habilitadas y los resultados mínimos que esas herramientas devuelven. También pueden viajar los argumentos de una acción propuesta, incluidos datos que el usuario haya escrito; la acción no se ejecuta hasta que se confirma en Kodvian.
+
+El catálogo evita enviar claves, certificados, tokens, archivos, datos fiscales y contactos no necesarios. Las herramientas financieras sí pueden devolver importes cuando el usuario tiene los permisos correspondientes, y las indicaciones libres guardadas en preferencias forman parte del contexto. No pongas secretos en una pregunta ni en una preferencia.

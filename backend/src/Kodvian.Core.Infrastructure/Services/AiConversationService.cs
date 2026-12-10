@@ -154,6 +154,8 @@ public sealed class AiConversationService(
         var content = request.Content?.Trim() ?? string.Empty;
         if (request.ClientRequestId == Guid.Empty) throw new ArgumentException("Falta el identificador de la solicitud.");
         if (content.Length is < 1 or > MaxUserMessageLength) throw new ArgumentException($"El mensaje debe tener entre 1 y {MaxUserMessageLength} caracteres.");
+        var requestContext = await NormalizeRequestContextAsync(request, cancellationToken);
+        var toolActor = WithRequestContext(actor, requestContext);
 
         var provider = await providerConfiguration.GetAsync(cancellationToken);
         if (!provider.IsConfigured || !provider.IsConnectionVerified) throw new AiProviderUnavailableException("Configura y verifica el proveedor antes de usar la Oficina Inteligente.");
@@ -261,7 +263,7 @@ public sealed class AiConversationService(
         {
             var availableTools = toolExecutor.GetAvailableTools(actor);
             var toolSchemas = BuildToolSchemas(availableTools);
-            var input = await BuildInputAsync(actor, conversationId, availableTools, NormalizePageContext(request.PageContext), cancellationToken);
+            var input = await BuildInputAsync(actor, conversationId, availableTools, requestContext?.Path, requestContext, cancellationToken);
             string assistantText = string.Empty;
             var toolCalls = 0;
             var completed = false;
@@ -323,7 +325,7 @@ public sealed class AiConversationService(
 
                     try
                     {
-                        var execution = await toolExecutor.ExecuteAsync(actor, run.Id, provider.Version, run.TraceId, toolName, arguments, cancellationToken);
+                        var execution = await toolExecutor.ExecuteAsync(toolActor, run.Id, provider.Version, run.TraceId, toolName, arguments, cancellationToken);
                         if (execution.Source is not null)
                         {
                             sources.Add(execution.Source);
@@ -770,11 +772,11 @@ public sealed class AiConversationService(
             throw new AiLiveDataApprovalRequiredException();
     }
 
-    private async Task<JsonArray> BuildInputAsync(AiExecutionContext actor, Guid conversationId, IReadOnlyCollection<AiToolDefinitionDto> tools, string? pageContext, CancellationToken cancellationToken)
+    private async Task<JsonArray> BuildInputAsync(AiExecutionContext actor, Guid conversationId, IReadOnlyCollection<AiToolDefinitionDto> tools, string? pageContext, AiRequestContextDto? requestContext, CancellationToken cancellationToken)
     {
         var userName = await dbContext.Users.AsNoTracking().Where(x => x.Id == actor.UserId).Select(x => x.FullName).SingleOrDefaultAsync(cancellationToken);
         var preferences = await AiPreferencesService.LoadAsync(dbContext, actor.UserId, cancellationToken);
-        var systemPrompt = AiSystemPromptBuilder.Build(DateTime.UtcNow, AiSystemPromptBuilder.BuenosAiresTimeZone, userName, tools, preferences, pageContext);
+        var systemPrompt = AiSystemPromptBuilder.Build(DateTime.UtcNow, AiSystemPromptBuilder.BuenosAiresTimeZone, userName, tools, preferences, pageContext, requestContext);
         var recent = await dbContext.AiMessages.AsNoTracking().Where(x => x.ConversationId == conversationId)
             .OrderByDescending(x => x.CreatedAtUtc).Take(MaxHistoryMessages)
             .Select(x => new { x.Role, x.Content, x.ContextJson, x.CreatedAtUtc }).ToListAsync(cancellationToken);
@@ -800,6 +802,55 @@ public sealed class AiConversationService(
             input.Add(new JsonObject { ["role"] = message.Role, ["content"] = message.Content });
         return input;
     }
+
+    private async Task<AiRequestContextDto?> NormalizeRequestContextAsync(AiSendMessageRequest request, CancellationToken cancellationToken)
+    {
+        var requested = request.Context;
+        var path = NormalizePageContext(request.PageContext ?? requested?.Path);
+        var entityType = requested?.EntityType?.Trim().ToLowerInvariant();
+        if (entityType is not ("project" or "client" or "task" or "meeting")) entityType = null;
+
+        var projectId = requested?.ProjectId;
+        if (!projectId.HasValue && entityType == "project") projectId = requested?.EntityId;
+
+        string? projectName = null;
+        if (projectId.HasValue)
+        {
+            var project = await dbContext.Projects.AsNoTracking()
+                .Where(x => x.Id == projectId.Value && x.Activo)
+                .Select(x => new { x.Id, x.Nombre })
+                .SingleOrDefaultAsync(cancellationToken);
+            if (project is null)
+            {
+                projectId = null;
+            }
+            else
+            {
+                projectName = project.Nombre;
+            }
+        }
+
+        if (path is null && entityType is null && requested?.EntityId is null && !projectId.HasValue)
+            return null;
+
+        return new AiRequestContextDto
+        {
+            Path = path,
+            EntityType = entityType,
+            EntityId = requested?.EntityId,
+            ProjectId = projectId,
+            ProjectName = projectName
+        };
+    }
+
+    private static AiExecutionContext WithRequestContext(AiExecutionContext actor, AiRequestContextDto? requestContext) => new()
+    {
+        UserId = actor.UserId,
+        SessionVersion = actor.SessionVersion,
+        Roles = actor.Roles,
+        Permissions = actor.Permissions,
+        RequestContext = requestContext
+    };
 
     private static JsonArray BuildToolSchemas(IReadOnlyCollection<AiToolDefinitionDto> definitions)
     {

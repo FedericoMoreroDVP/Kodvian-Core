@@ -39,4 +39,20 @@ public sealed class AiSystemPromptBuilderTests
         Assert.DoesNotContain("Reglas de acciones", prompt);
         Assert.DoesNotContain("Estás hablando con", prompt);
     }
+
+    [Fact]
+    public void PromptIncludesValidatedProjectContext()
+    {
+        var projectId = Guid.NewGuid();
+        var prompt = AiSystemPromptBuilder.Build(
+            DateTime.UtcNow,
+            AiSystemPromptBuilder.BuenosAiresTimeZone,
+            null,
+            [Read, Write],
+            requestContext: new AiRequestContextDto { ProjectId = projectId, ProjectName = "Portal Clientes" });
+
+        Assert.Contains("Portal Clientes", prompt);
+        Assert.Contains(projectId.ToString(), prompt);
+        Assert.Contains("general de Kodvian", prompt);
+    }
 }

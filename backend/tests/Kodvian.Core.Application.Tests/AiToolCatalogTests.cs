@@ -87,6 +87,49 @@ public sealed class AiToolCatalogTests
     }
 
     [Fact]
+    public async Task CancelledTaskCanBeDeletedOnlyAfterConfirmation()
+    {
+        await using var db = CreateDatabase();
+        var (actor, project) = SeedProject(db);
+        var task = new TaskItem
+        {
+            Titulo = "Descartar",
+            ProyectoId = project.Id,
+            CreadoPorId = actor.UserId,
+            Estado = Kodvian.Core.Domain.Enums.TaskStatus.Cancelada
+        };
+        db.Tasks.Add(task);
+        db.SaveChanges();
+        var catalog = CreateCatalog(db);
+
+        var proposal = await catalog.ExecuteAsync(actor, Guid.NewGuid(), Guid.Empty, "t", "tasks.delete",
+            new JsonObject { ["taskId"] = task.Id.ToString() }, CancellationToken.None);
+        Assert.Contains("no se puede deshacer", proposal.Proposal!.Summary);
+        Assert.Single(db.Tasks);
+
+        var outcome = await catalog.ExecuteConfirmedActionAsync(actor, Guid.NewGuid(), "tasks.delete", proposal.Proposal.Arguments, CancellationToken.None);
+
+        Assert.Equal(task.Id, outcome.EntityId);
+        Assert.Empty(db.Tasks.AsNoTracking());
+    }
+
+    [Fact]
+    public async Task ActiveTaskCannotBeDeletedDirectly()
+    {
+        await using var db = CreateDatabase();
+        var (actor, project) = SeedProject(db);
+        var task = new TaskItem { Titulo = "En curso", ProyectoId = project.Id, CreadoPorId = actor.UserId };
+        db.Tasks.Add(task);
+        db.SaveChanges();
+
+        var error = await Assert.ThrowsAsync<AiToolRejectedException>(() => CreateCatalog(db).ExecuteAsync(actor, Guid.NewGuid(), Guid.Empty, "t", "tasks.delete",
+            new JsonObject { ["taskId"] = task.Id.ToString() }, CancellationToken.None));
+
+        Assert.Contains("canceladas", error.Message);
+        Assert.Single(db.Tasks);
+    }
+
+    [Fact]
     public async Task MeetingCanBeMovedKeepingItsDurationUndoneAndCancelled()
     {
         await using var db = CreateDatabase();
@@ -146,6 +189,198 @@ public sealed class AiToolCatalogTests
     }
 
     [Fact]
+    public async Task MovementUsesTheCurrentProjectWhenTheModelOmitsProjectId()
+    {
+        await using var db = CreateDatabase();
+        var (baseActor, project) = SeedProject(db);
+        var actor = WithProjectContext(baseActor, project);
+        db.FinancialCategories.Add(new FinancialCategory { Name = "Hosting", MovementType = FinancialMovementType.Egreso });
+        db.SaveChanges();
+
+        var proposal = await CreateCatalog(db).ExecuteAsync(actor, Guid.NewGuid(), Guid.Empty, "t", "finance.create_movement",
+            new JsonObject
+            {
+                ["type"] = "Egreso", ["amount"] = 40, ["currency"] = "USD", ["description"] = "Servidor",
+                ["category"] = "Hosting", ["settled"] = false
+            }, CancellationToken.None);
+
+        Assert.Equal(project.Id.ToString(), proposal.Proposal!.Arguments["projectId"]!.GetValue<string>());
+        Assert.Equal("project", proposal.Proposal.Arguments["scope"]!.GetValue<string>());
+        Assert.Contains(proposal.Proposal.Details, x => x.Label == "Proyecto" && x.Value == project.Nombre);
+    }
+
+    [Fact]
+    public async Task IncomeRequiresAProjectButUsesTheCurrentProjectWhenAvailable()
+    {
+        await using var db = CreateDatabase();
+        var (baseActor, project) = SeedProject(db);
+        db.FinancialCategories.Add(new FinancialCategory { Name = "Servicios", MovementType = FinancialMovementType.Ingreso });
+        db.SaveChanges();
+        var catalog = CreateCatalog(db);
+
+        var error = await Assert.ThrowsAsync<AiToolRejectedException>(() => catalog.ExecuteAsync(baseActor, Guid.NewGuid(), Guid.Empty, "t", "finance.create_movement",
+            new JsonObject
+            {
+                ["type"] = "Ingreso", ["amount"] = 100, ["currency"] = "USD", ["description"] = "Servicio",
+                ["category"] = "Servicios"
+            }, CancellationToken.None));
+        Assert.Contains("proyecto", error.Message, StringComparison.OrdinalIgnoreCase);
+
+        var proposal = await catalog.ExecuteAsync(WithProjectContext(baseActor, project), Guid.NewGuid(), Guid.Empty, "t", "finance.create_movement",
+            new JsonObject
+            {
+                ["type"] = "Ingreso", ["amount"] = 100, ["currency"] = "USD", ["description"] = "Servicio",
+                ["category"] = "Servicios", ["settled"] = true,
+                ["date"] = DateOnly.FromDateTime(DateTime.UtcNow).AddDays(-1).ToString("yyyy-MM-dd")
+            }, CancellationToken.None);
+
+        Assert.Equal(project.Id.ToString(), proposal.Proposal!.Arguments["projectId"]!.GetValue<string>());
+        Assert.Equal("Ingreso", proposal.Proposal.Arguments["type"]!.GetValue<string>());
+    }
+
+    [Fact]
+    public async Task ProjectAndClientManagementActionsUseTheDomainServicesAfterConfirmation()
+    {
+        await using var db = CreateDatabase();
+        var (actor, project) = SeedProject(db);
+        var catalog = CreateCatalog(db);
+
+        var projectProposal = await catalog.ExecuteAsync(actor, Guid.NewGuid(), Guid.Empty, "t", "projects.update_status",
+            new JsonObject { ["projectId"] = project.Id.ToString(), ["status"] = "EnCurso", ["progressPercentage"] = 35 }, CancellationToken.None);
+        Assert.Contains(projectProposal.Proposal!.Details, x => x.Label == "Avance" && x.Value == "0% → 35%");
+        await catalog.ExecuteConfirmedActionAsync(actor, Guid.NewGuid(), "projects.update_status", projectProposal.Proposal.Arguments, CancellationToken.None);
+
+        var client = db.Clients.Single();
+        var clientProposal = await catalog.ExecuteAsync(actor, Guid.NewGuid(), Guid.Empty, "t", "clients.update_status",
+            new JsonObject { ["clientId"] = client.Id.ToString(), ["status"] = "Activo" }, CancellationToken.None);
+        await catalog.ExecuteConfirmedActionAsync(actor, Guid.NewGuid(), "clients.update_status", clientProposal.Proposal!.Arguments, CancellationToken.None);
+
+        Assert.Equal(ProjectStatus.EnCurso, db.Projects.AsNoTracking().Single().Estado);
+        Assert.Equal(35, db.Projects.AsNoTracking().Single().PorcentajeAvance);
+        Assert.Equal(ClientStatus.Activo, db.Clients.AsNoTracking().Single().Status);
+    }
+
+    [Fact]
+    public async Task ProjectCreationResolvesClientAndOnlyWritesAfterConfirmation()
+    {
+        await using var db = CreateDatabase();
+        var (actor, _) = SeedProject(db);
+        var client = db.Clients.Single();
+        var catalog = CreateCatalog(db);
+
+        var proposal = await catalog.ExecuteAsync(actor, Guid.NewGuid(), Guid.Empty, "t", "projects.create",
+            new JsonObject
+            {
+                ["clientId"] = client.Id.ToString(), ["name"] = "Portal nuevo", ["status"] = "Planificacion",
+                ["priority"] = "Alta", ["progressPercentage"] = 10
+            }, CancellationToken.None);
+
+        Assert.Equal(1, db.Projects.Count());
+        await catalog.ExecuteConfirmedActionAsync(actor, Guid.NewGuid(), "projects.create", proposal.Proposal!.Arguments, CancellationToken.None);
+
+        Assert.Equal(2, db.Projects.Count());
+        var created = db.Projects.AsNoTracking().Single(x => x.Nombre == "Portal nuevo");
+        Assert.Equal(client.Id, created.ClienteId);
+        Assert.Equal(ProjectPriority.Alta, created.Prioridad);
+        Assert.Equal(10, created.PorcentajeAvance);
+    }
+
+    [Fact]
+    public async Task ProjectDeveloperAssignmentAndRemovalRequireSeparateConfirmations()
+    {
+        await using var db = CreateDatabase();
+        var (actor, project) = SeedProject(db);
+        var developer = new Developer { FullName = "Dev asignado" };
+        db.Developers.Add(developer);
+        db.SaveChanges();
+        var catalog = CreateCatalog(db);
+
+        var assignment = await catalog.ExecuteAsync(actor, Guid.NewGuid(), Guid.Empty, "t", "projects.assign_developer",
+            new JsonObject { ["projectId"] = project.Id.ToString(), ["developerId"] = developer.Id.ToString(), ["notes"] = "Frontend" }, CancellationToken.None);
+        Assert.Empty(db.ProjectDeveloperAssignments);
+
+        var assigned = await catalog.ExecuteConfirmedActionAsync(actor, Guid.NewGuid(), "projects.assign_developer", assignment.Proposal!.Arguments, CancellationToken.None);
+        var stored = db.ProjectDeveloperAssignments.AsNoTracking().Single();
+        Assert.Equal(assigned.EntityId, stored.Id);
+        Assert.True(stored.Activo);
+        Assert.Equal("Frontend", stored.Notes);
+
+        var removal = await catalog.ExecuteAsync(actor, Guid.NewGuid(), Guid.Empty, "t", "projects.unassign_developer",
+            new JsonObject { ["projectId"] = project.Id.ToString(), ["developerId"] = developer.Id.ToString() }, CancellationToken.None);
+        await catalog.ExecuteConfirmedActionAsync(actor, Guid.NewGuid(), "projects.unassign_developer", removal.Proposal!.Arguments, CancellationToken.None);
+
+        Assert.False(db.ProjectDeveloperAssignments.AsNoTracking().Single().Activo);
+    }
+
+    [Fact]
+    public async Task PendingMovementCanBeSettledAfterConfirmation()
+    {
+        await using var db = CreateDatabase();
+        var (actor, project) = SeedProject(db);
+        db.FinancialCategories.Add(new FinancialCategory { Name = "Hosting", MovementType = FinancialMovementType.Egreso });
+        db.SaveChanges();
+        var catalog = CreateCatalog(db);
+        var movement = await catalog.ExecuteAsync(actor, Guid.NewGuid(), Guid.Empty, "t", "finance.create_movement",
+            new JsonObject
+            {
+                ["type"] = "Egreso", ["amount"] = 40, ["currency"] = "ARS", ["description"] = "Servidor",
+                ["category"] = "Hosting", ["projectId"] = project.Id.ToString(), ["settled"] = false
+            }, CancellationToken.None);
+        var created = await catalog.ExecuteConfirmedActionAsync(actor, Guid.NewGuid(), "finance.create_movement", movement.Proposal!.Arguments, CancellationToken.None);
+        var pending = db.FinancialMovements.AsNoTracking().Single();
+        Assert.Equal(FinancialMovementStatus.Pendiente, pending.Status);
+
+        var date = DateOnly.FromDateTime(DateTime.UtcNow).AddDays(-1);
+        var settlement = await catalog.ExecuteAsync(actor, Guid.NewGuid(), Guid.Empty, "t", "finance.settle_movement",
+            new JsonObject { ["movementId"] = created.EntityId!.Value.ToString(), ["settlementDate"] = date.ToString("yyyy-MM-dd") }, CancellationToken.None);
+        Assert.Contains(settlement.Proposal!.Details, x => x.Label == "Estado" && x.Value == "Pendiente → Pagado");
+        Assert.Equal(FinancialMovementStatus.Pendiente, db.FinancialMovements.AsNoTracking().Single().Status);
+
+        await catalog.ExecuteConfirmedActionAsync(actor, Guid.NewGuid(), "finance.settle_movement", settlement.Proposal.Arguments, CancellationToken.None);
+
+        var paid = db.FinancialMovements.AsNoTracking().Single();
+        Assert.Equal(FinancialMovementStatus.Pagado, paid.Status);
+        Assert.Equal(date, paid.SettlementDate);
+    }
+
+    [Fact]
+    public async Task FinancialMovementCorrectionUsesTheCurrentVersionAndOnlyWritesAfterConfirmation()
+    {
+        await using var db = CreateDatabase();
+        var (actor, project) = SeedProject(db);
+        db.FinancialCategories.AddRange(
+            new FinancialCategory { Name = "Hosting", MovementType = FinancialMovementType.Egreso },
+            new FinancialCategory { Name = "Servicios externos", MovementType = FinancialMovementType.Egreso });
+        db.SaveChanges();
+        var catalog = CreateCatalog(db);
+        var create = await catalog.ExecuteAsync(actor, Guid.NewGuid(), Guid.Empty, "t", "finance.create_movement",
+            new JsonObject
+            {
+                ["type"] = "Egreso", ["amount"] = 40, ["currency"] = "ARS", ["description"] = "Servidor",
+                ["category"] = "Hosting", ["projectId"] = project.Id.ToString(), ["settled"] = false
+            }, CancellationToken.None);
+        var created = await catalog.ExecuteConfirmedActionAsync(actor, Guid.NewGuid(), "finance.create_movement", create.Proposal!.Arguments, CancellationToken.None);
+        var before = db.FinancialMovements.AsNoTracking().Single();
+
+        var correction = await catalog.ExecuteAsync(actor, Guid.NewGuid(), Guid.Empty, "t", "finance.update_movement",
+            new JsonObject
+            {
+                ["movementId"] = created.EntityId!.Value.ToString(), ["description"] = "Servidor renovado",
+                ["amount"] = 45, ["category"] = "Servicios externos", ["expectedVersion"] = before.Version.ToString()
+            }, CancellationToken.None);
+        Assert.Single(db.FinancialMovements.AsNoTracking());
+        Assert.Contains(correction.Proposal!.Details, x => x.Label == "Categoría" && x.Value == "Hosting → Servicios externos");
+
+        await catalog.ExecuteConfirmedActionAsync(actor, Guid.NewGuid(), "finance.update_movement", correction.Proposal.Arguments, CancellationToken.None);
+
+        var updated = db.FinancialMovements.AsNoTracking().Single();
+        Assert.Equal("Servidor renovado", updated.Description);
+        Assert.Equal(45m, updated.Amount);
+        Assert.Equal("Servicios externos", db.FinancialCategories.AsNoTracking().Single(x => x.Id == updated.CategoryId).Name);
+        Assert.NotEqual(before.Version, updated.Version);
+    }
+
+    [Fact]
     public async Task PreferencesCanBeSavedThroughTheAssistantAndUndone()
     {
         await using var db = CreateDatabase();
@@ -181,6 +416,136 @@ public sealed class AiToolCatalogTests
         Assert.Equal(ClientStatus.Prospecto, client.Status);
         await Assert.ThrowsAsync<AiToolRejectedException>(() => catalog.ExecuteAsync(actor, Guid.NewGuid(), Guid.Empty, "t", "clients.create_prospect",
             new JsonObject { ["name"] = "nueva empresa" }, CancellationToken.None));
+    }
+
+    [Fact]
+    public async Task ClientAndProjectEditsAreConfirmedAndRejectStaleProjectVersions()
+    {
+        await using var db = CreateDatabase();
+        var (actor, project) = SeedProject(db);
+        var catalog = CreateCatalog(db);
+        var client = db.Clients.Single();
+
+        var clientProposal = await catalog.ExecuteAsync(actor, Guid.NewGuid(), Guid.Empty, "t", "clients.update",
+            new JsonObject
+            {
+                ["clientId"] = client.Id.ToString(),
+                ["commercialName"] = "Cliente actualizado",
+                ["contactEmail"] = "nuevo@example.test",
+                ["monthlyAmount"] = 125000
+            }, CancellationToken.None);
+        Assert.Equal(1, db.Clients.Count());
+        Assert.Contains(clientProposal.Proposal!.Details, x => x.Label == "Nombre comercial");
+
+        await catalog.ExecuteConfirmedActionAsync(actor, Guid.NewGuid(), "clients.update", clientProposal.Proposal.Arguments, CancellationToken.None);
+
+        var updatedClient = db.Clients.AsNoTracking().Single();
+        Assert.Equal("Cliente actualizado", updatedClient.CommercialName);
+        Assert.Equal("nuevo@example.test", updatedClient.ContactEmail);
+        Assert.Equal(125000m, updatedClient.MonthlyAmount);
+
+        var projectProposal = await catalog.ExecuteAsync(actor, Guid.NewGuid(), Guid.Empty, "t", "projects.update",
+            new JsonObject
+            {
+                ["projectId"] = project.Id.ToString(),
+                ["name"] = "Proyecto actualizado",
+                ["description"] = "Descripción nueva",
+                ["progressPercentage"] = 45,
+                ["status"] = "EnCurso"
+            }, CancellationToken.None);
+        Assert.Equal("Proyecto Demo", db.Projects.AsNoTracking().Single().Nombre);
+
+        await catalog.ExecuteConfirmedActionAsync(actor, Guid.NewGuid(), "projects.update", projectProposal.Proposal!.Arguments, CancellationToken.None);
+
+        var updatedProject = db.Projects.AsNoTracking().Single();
+        Assert.Equal("Proyecto actualizado", updatedProject.Nombre);
+        Assert.Equal("Descripción nueva", updatedProject.Descripcion);
+        Assert.Equal(45, updatedProject.PorcentajeAvance);
+        Assert.Equal(ProjectStatus.EnCurso, updatedProject.Estado);
+
+        var stale = await catalog.ExecuteAsync(actor, Guid.NewGuid(), Guid.Empty, "t", "projects.update",
+            new JsonObject { ["projectId"] = project.Id.ToString(), ["name"] = "Cambio obsoleto" }, CancellationToken.None);
+        var tracked = db.Projects.Single();
+        tracked.Nombre = "Cambio manual";
+        tracked.FechaActualizacion = DateTime.UtcNow.AddSeconds(1);
+        db.SaveChanges();
+
+        var error = await Assert.ThrowsAsync<AiToolRejectedException>(() =>
+            catalog.ExecuteConfirmedActionAsync(actor, Guid.NewGuid(), "projects.update", stale.Proposal!.Arguments, CancellationToken.None));
+        Assert.Contains("cambió", error.Message);
+        Assert.Equal("Cambio manual", db.Projects.AsNoTracking().Single().Nombre);
+    }
+
+    [Fact]
+    public async Task DeveloperContractAndPaymentActionsKeepFinancialConfirmationAndVersions()
+    {
+        await using var db = CreateDatabase();
+        var (actor, project) = SeedProject(db);
+        var developer = new Developer { FullName = "Desarrollador contratado" };
+        db.Developers.Add(developer);
+        db.SaveChanges();
+        var catalog = CreateCatalog(db);
+        var date = DateOnly.FromDateTime(DateTime.UtcNow).AddDays(-1);
+
+        var contractProposal = await catalog.ExecuteAsync(actor, Guid.NewGuid(), Guid.Empty, "t", "developer_contracts.create",
+            new JsonObject
+            {
+                ["projectId"] = project.Id.ToString(), ["developerId"] = developer.Id.ToString(),
+                ["paymentMode"] = "FixedAmount", ["agreedAmount"] = 300, ["currency"] = "USD",
+                ["startDate"] = date.ToString("yyyy-MM-dd")
+            }, CancellationToken.None);
+        Assert.Empty(db.ProjectDeveloperContracts);
+        var contractOutcome = await catalog.ExecuteConfirmedActionAsync(actor, Guid.NewGuid(), "developer_contracts.create",
+            contractProposal.Proposal!.Arguments, CancellationToken.None);
+        var contract = db.ProjectDeveloperContracts.AsNoTracking().Single();
+        Assert.Equal(contract.Id, contractOutcome.EntityId);
+        Assert.Equal(300m, contract.AgreedAmount);
+
+        var contractUpdate = await catalog.ExecuteAsync(actor, Guid.NewGuid(), Guid.Empty, "t", "developer_contracts.update",
+            new JsonObject { ["contractId"] = contract.Id.ToString(), ["notes"] = "Acuerdo actualizado" }, CancellationToken.None);
+        await catalog.ExecuteConfirmedActionAsync(actor, Guid.NewGuid(), "developer_contracts.update",
+            contractUpdate.Proposal!.Arguments, CancellationToken.None);
+        Assert.Equal("Acuerdo actualizado", db.ProjectDeveloperContracts.AsNoTracking().Single().Notes);
+
+        var paymentProposal = await catalog.ExecuteAsync(actor, Guid.NewGuid(), Guid.Empty, "t", "developer_payments.create",
+            new JsonObject
+            {
+                ["contractId"] = contract.Id.ToString(), ["paymentDate"] = date.ToString("yyyy-MM-dd"),
+                ["amount"] = 1000, ["currency"] = "ARS", ["appliedCurrency"] = "USD", ["appliedAmount"] = 300,
+                ["periodYear"] = date.Year, ["periodMonth"] = date.Month, ["reference"] = "TRF-1"
+            }, CancellationToken.None);
+        Assert.Empty(db.DeveloperPayments);
+        var paymentOutcome = await catalog.ExecuteConfirmedActionAsync(actor, Guid.NewGuid(), "developer_payments.create",
+            paymentProposal.Proposal!.Arguments, CancellationToken.None);
+        var payment = db.DeveloperPayments.AsNoTracking().Single();
+        Assert.Equal(payment.Id, paymentOutcome.EntityId);
+        Assert.NotNull(payment.FinancialMovementId);
+
+        var listed = await catalog.ExecuteAsync(actor, Guid.NewGuid(), Guid.Empty, "t", "developer_payments.list",
+            new JsonObject { ["contractId"] = contract.Id.ToString() }, CancellationToken.None);
+        Assert.Contains(payment.Id.ToString(), listed.Data.ToJsonString());
+
+        var paymentUpdate = await catalog.ExecuteAsync(actor, Guid.NewGuid(), Guid.Empty, "t", "developer_payments.update",
+            new JsonObject { ["paymentId"] = payment.Id.ToString(), ["notes"] = "Pago corregido" }, CancellationToken.None);
+        await catalog.ExecuteConfirmedActionAsync(actor, Guid.NewGuid(), "developer_payments.update",
+            paymentUpdate.Proposal!.Arguments, CancellationToken.None);
+        Assert.Equal("Pago corregido", db.DeveloperPayments.AsNoTracking().Single().Notes);
+
+        var cancelPayment = await catalog.ExecuteAsync(actor, Guid.NewGuid(), Guid.Empty, "t", "developer_payments.cancel",
+            new JsonObject { ["paymentId"] = payment.Id.ToString() }, CancellationToken.None);
+        await catalog.ExecuteConfirmedActionAsync(actor, Guid.NewGuid(), "developer_payments.cancel",
+            cancelPayment.Proposal!.Arguments, CancellationToken.None);
+        Assert.False(db.DeveloperPayments.AsNoTracking().Single().Activo);
+        Assert.Equal(FinancialMovementStatus.Anulado, db.FinancialMovements.AsNoTracking().Single().Status);
+
+        var projectEntity = db.Projects.Single();
+        projectEntity.Estado = ProjectStatus.Cancelado;
+        db.SaveChanges();
+        var cancelContract = await catalog.ExecuteAsync(actor, Guid.NewGuid(), Guid.Empty, "t", "developer_contracts.cancel",
+            new JsonObject { ["contractId"] = contract.Id.ToString() }, CancellationToken.None);
+        await catalog.ExecuteConfirmedActionAsync(actor, Guid.NewGuid(), "developer_contracts.cancel",
+            cancelContract.Proposal!.Arguments, CancellationToken.None);
+        Assert.False(db.ProjectDeveloperContracts.AsNoTracking().Single().Activo);
     }
 
     [Fact]
@@ -688,6 +1053,22 @@ public sealed class AiToolCatalogTests
         Permissions = new HashSet<string>(RolePermissionMap.GetPermissions(RoleNames.Administrator), StringComparer.Ordinal)
     };
 
+    private static AiExecutionContext WithProjectContext(AiExecutionContext actor, Project project) => new()
+    {
+        UserId = actor.UserId,
+        SessionVersion = actor.SessionVersion,
+        Roles = actor.Roles,
+        Permissions = actor.Permissions,
+        RequestContext = new AiRequestContextDto
+        {
+            Path = "/proyectos",
+            EntityType = "project",
+            EntityId = project.Id,
+            ProjectId = project.Id,
+            ProjectName = project.Nombre
+        }
+    };
+
     private static AiToolCatalog CreateCatalog(KodvianDbContext db)
     {
         var currentUser = new TestCurrentUser();
@@ -695,6 +1076,9 @@ public sealed class AiToolCatalogTests
         return new AiToolCatalog(
             new ClientService(db),
             new ProjectService(db, new NullFileStorage(), Options.Create(new StorageOptions())),
+            new ProjectDeveloperAssignmentService(db),
+            new ProjectDeveloperContractService(db),
+            new DeveloperPaymentService(db, new NullFileStorage(), Options.Create(new StorageOptions()), new DeveloperPaymentAccountingService(db, currentUser)),
             new TaskService(db, new NullFileStorage(), NullLogger<TaskService>.Instance),
             new MeetingService(db),
             finance,

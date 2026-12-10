@@ -268,8 +268,8 @@ Todas las rutas requieren `AdministratorOnly`. La clave API nunca se devuelve.
 | Metodo | Ruta | Descripcion |
 |---|---|---|
 | GET | `/api/ai/provider-configuration` | Estado del proveedor, modelo, clave enmascarada y versión de configuración. |
-| PUT | `/api/ai/provider-configuration` | Guarda OpenAI, modelo y clave opcional; requiere `{ provider, model, apiKey, version }`. Clave vacía conserva la existente. |
-| POST | `/api/ai/provider-configuration/test` | Prueba el modelo configurado con una llamada mínima a Responses API; puede tener costo de API. |
+| PUT | `/api/ai/provider-configuration` | Guarda OpenAI o Anthropic, el modelo principal, el modelo rápido opcional y la clave; requiere `{ provider, model, fastModel?, apiKey, version }`. Clave vacía conserva la existente. |
+| POST | `/api/ai/provider-configuration/test` | Prueba el modelo configurado: OpenAI usa una solicitud mínima a Responses API y Anthropic consulta Models API. |
 | DELETE | `/api/ai/provider-configuration?expectedVersion=...` | Quita la configuración y la credencial cifrada. |
 | POST | `/api/ai/provider-configuration/approve-live-data` | Registra la aprobación del Administrador con `{ acknowledgeTerms: true, termsVersion }`; requiere conexión verificada y `requiredLiveDataApprovalTermsVersion` vigente devuelta por GET. |
 | DELETE | `/api/ai/provider-configuration/approve-live-data` | Revoca la aprobación; nuevas consultas quedan bloqueadas. |
@@ -280,17 +280,32 @@ Controller: `backend/src/Kodvian.Core.Api/Controllers/AiConversationsController.
 
 Base route: `/api/ai/conversations`
 
-Requiere `AiOfficeUse` (rol Administrador + `ai.office.use`). Las consultas verifican propiedad, sesión, permiso de dominio y allowlist.
+Requiere `AiOfficeUse` (`ai.office.use`; lo tienen todos los roles). La configuración del proveedor y el tablero de uso sí son exclusivos de Administrador. Las consultas verifican propiedad, sesión, permisos de dominio y allowlist; las acciones vuelven a verificar herramienta, permisos, sesión, referencias y argumentos al confirmar y deshacer.
 
 | Metodo | Ruta | Descripcion |
 |---|---|---|
 | GET | `/api/ai/conversations?pageNumber=&pageSize=` | Lista conversaciones del propietario autenticado. |
+| PATCH | `/api/ai/conversations/{id}` | Renombra o fija una conversación propia. |
 | POST | `/api/ai/conversations` | Crea conversación privada. |
 | GET | `/api/ai/conversations/{id}` | Lee mensajes de una conversación propia. |
-| POST | `/api/ai/conversations/{id}/messages` | Envía consulta; solo herramientas L0 permitidas, máximo 10 solicitudes por minuto por instalación. |
+| POST | `/api/ai/conversations/{id}/messages` | Envía consulta con respuesta JSON; máximo 10 solicitudes por minuto por usuario autenticado. |
+| POST | `/api/ai/conversations/{id}/messages/stream` | Envía consulta por SSE con estados, deltas de texto, reinicio de texto intermedio, resultado final o error. Tiene el envío JSON como respaldo. |
+| POST | `/api/ai/conversations/{id}/messages/{messageId}/feedback` | Guarda o quita una valoración `1`, `-1` o `0`. |
+| POST | `/api/ai/conversations/{id}/actions/{actionId}/confirm` | Confirma una acción pendiente y ejecuta el servicio de dominio. |
+| POST | `/api/ai/conversations/{id}/messages/{messageId}/actions/confirm-all` | Confirma por separado todas las acciones pendientes de un mensaje. |
+| POST | `/api/ai/conversations/{id}/actions/{actionId}/cancel` | Cancela una acción pendiente sin ejecutarla. |
+| POST | `/api/ai/conversations/{id}/actions/{actionId}/undo` | Deshace una acción confirmada cuando todavía es reversible. |
 | DELETE | `/api/ai/conversations/{id}` | Elimina conversación, mensajes y ejecuciones; conserva auditoría saneada por 90 días. |
 
-Los usuarios devueltos incluyen `roles`, `isActive`, `developerId` y `sessionVersion`. `expectedVersion` se toma del listado para evitar sobrescribir cambios posteriores.
+## AI Briefing, preferencias y uso
+
+| Metodo | Ruta | Descripcion |
+|---|---|---|
+| GET | `/api/ai/briefing` | Obtiene el resumen del día y alertas según los permisos, sin llamar al modelo. |
+| GET | `/api/ai/preferences` | Obtiene las preferencias personales del asistente. |
+| PUT | `/api/ai/preferences` | Guarda preferencias personales; requiere `ai.office.use`. |
+| GET | `/api/ai/usage?days=30` | Devuelve uso, tokens, costos estimados, herramientas, errores, acciones y valoraciones; solo Administrador. |
+| PUT | `/api/ai/usage/settings` | Configura precios por modelo y tope mensual; solo Administrador. |
 
 ## Situación financiera y monedas
 

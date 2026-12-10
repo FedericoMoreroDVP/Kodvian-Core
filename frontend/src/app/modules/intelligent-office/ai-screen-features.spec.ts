@@ -97,7 +97,7 @@ describe('Oficina Inteligente: pantalla', () => {
   });
 
   it('una pregunta rápida (Ctrl+K) abre una conversación nueva con la pantalla de origen', () => {
-    setup({ q: '¿Cómo viene este proyecto?', ctx: '/proyectos' });
+    setup({ q: '¿Cómo viene este proyecto?', ctx: '/proyectos', projectId: 'p1', entityType: 'project', entityId: 'p1' });
     const fixture = TestBed.createComponent(IntelligentOfficePageComponent);
     fixture.detectChanges();
     http.expectOne('/api/ai/conversations?pageNumber=1&pageSize=50').flush({ data: { items: [conversation], pageNumber: 1, pageSize: 50, totalCount: 1 } });
@@ -106,6 +106,7 @@ describe('Oficina Inteligente: pantalla', () => {
     const sent = http.expectOne('/api/ai/conversations/c2/messages');
     expect(sent.request.body.content).toBe('¿Cómo viene este proyecto?');
     expect(sent.request.body.pageContext).toBe('/proyectos');
+    expect(sent.request.body.context).toEqual({ path: '/proyectos', projectId: 'p1', entityType: 'project', entityId: 'p1' });
     sent.flush({ message: 'x' }, { status: 503, statusText: 'Unavailable' });
     http.expectOne('/api/ai/conversations/c2').flush({ data: { ...conversation, id: 'c2', messages: [] } });
     fixture.destroy();

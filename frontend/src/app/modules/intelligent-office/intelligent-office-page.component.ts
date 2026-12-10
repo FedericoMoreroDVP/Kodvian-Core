@@ -17,7 +17,7 @@ import { AiMessageExtrasComponent } from './ai-message-extras.component';
 import { AiPreferencesComponent } from './ai-preferences.component';
 import { AiVoiceButtonComponent } from './ai-voice-button.component';
 import { renderAiMarkdown } from './ai-markdown';
-import { AiBriefing, AiConversation, AiMessage, AiPendingAction, AiSendResult, AiSourceReference } from './intelligent-office.models';
+import { AiBriefing, AiConversation, AiMessage, AiPendingAction, AiRequestContext, AiSendResult, AiSourceReference } from './intelligent-office.models';
 import { IntelligentOfficeService, StreamUnavailableError } from './intelligent-office.service';
 
 const SOURCE_LABELS: Record<string, string> = {
@@ -425,15 +425,23 @@ export class IntelligentOfficePageComponent implements OnInit, AfterViewChecked 
   /** Pregunta y pantalla de origen cuando se abre desde el lanzador rápido (Ctrl+K). */
   private quickQuestion: string | null = null;
   private pendingPageContext: string | null = null;
+  private pendingContext: AiRequestContext | null = null;
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
 
   ngOnInit(): void {
     const params = this.route.snapshot?.queryParamMap;
     const question = params?.get('q')?.trim();
+    const pageContext = params?.get('ctx') ?? null;
+    const projectId = params?.get('projectId') ?? null;
+    const entityType = params?.get('entityType') ?? null;
+    const entityId = params?.get('entityId') ?? null;
+    if (pageContext || projectId || entityType || entityId) {
+      this.pendingPageContext = pageContext;
+      this.pendingContext = { path: pageContext, projectId, entityType, entityId };
+    }
     if (question) {
       this.quickQuestion = question.slice(0, 4000);
-      this.pendingPageContext = params?.get('ctx') ?? null;
       // Se limpia la URL para que recargar la página no repita la pregunta.
       void this.router.navigate([], { relativeTo: this.route, queryParams: {}, replaceUrl: true });
     }
@@ -680,7 +688,9 @@ export class IntelligentOfficePageComponent implements OnInit, AfterViewChecked 
         }) };
       const clientRequestId = this.pendingRequest.id;
       const pageContext = this.pendingPageContext;
+      const context = this.pendingContext;
       this.pendingPageContext = null;
+      this.pendingContext = null;
       const applyResult = (result: AiSendResult): void => {
           this.pendingRequest = null;
           this.pendingContent = '';
@@ -696,11 +706,11 @@ export class IntelligentOfficePageComponent implements OnInit, AfterViewChecked 
       };
       const onError = (error: unknown): void => { this.resetStreaming(); fail(IntelligentOfficeService.errorMessage(error)); this.reloadActive(); };
       const sendWithoutStreaming = (): void => {
-        this.api.send(conversation.id, content, clientRequestId, pageContext).pipe(finalize(() => this.busy = false)).subscribe({ next: applyResult, error: onError });
+        this.api.send(conversation.id, content, clientRequestId, pageContext, context).pipe(finalize(() => this.busy = false)).subscribe({ next: applyResult, error: onError });
       };
 
       // Respuesta en vivo; si el streaming no está disponible se usa el envío común con el mismo identificador.
-      this.api.sendStream(conversation.id, content, clientRequestId, pageContext).subscribe({
+      this.api.sendStream(conversation.id, content, clientRequestId, pageContext, context).subscribe({
         next: event => {
           switch (event.type) {
             case 'status': this.progressLabel = event.data.label; break;

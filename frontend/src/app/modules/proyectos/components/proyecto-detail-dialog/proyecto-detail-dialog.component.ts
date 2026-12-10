@@ -5,6 +5,7 @@ import { FormsModule } from '@angular/forms';
 import { MAT_DIALOG_DATA, MatDialogModule, MatDialogRef } from '@angular/material/dialog';
 import { MatButtonModule } from '@angular/material/button';
 import { MatSnackBar } from '@angular/material/snack-bar';
+import { Router } from '@angular/router';
 
 import { AuthSessionService } from '../../../../core/auth/auth-session.service';
 import { ProyectoDetalle } from '../../models/proyectos.models';
@@ -24,6 +25,7 @@ export class ProyectoDetailDialogComponent implements OnInit {
   private readonly snackBar = inject(MatSnackBar);
   private readonly dialogRef = inject(MatDialogRef<ProyectoDetailDialogComponent>);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly router = inject(Router);
 
   puedeLeerDocumentos = false;
   puedeEscribirDocumentos = false;
@@ -97,6 +99,18 @@ export class ProyectoDetailDialogComponent implements OnInit {
   private finalizarGuardado(): void {
     this.guardandoEnlace = false;
     this.dialogRef.disableClose = false;
+  }
+
+  abrirAsistente(): void {
+    this.dialogRef.close();
+    void this.router.navigate(['/oficina-inteligente'], {
+      queryParams: {
+        ctx: '/proyectos',
+        entityType: 'project',
+        entityId: this.proyecto.id,
+        projectId: this.proyecto.id
+      }
+    });
   }
 
   valor(texto?: string | number | null): string {

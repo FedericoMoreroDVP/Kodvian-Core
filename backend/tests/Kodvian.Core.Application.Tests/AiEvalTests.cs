@@ -155,9 +155,13 @@ public sealed class AiEvalTests(ITestOutputHelper output)
 
     private static AiToolCatalog CreateCatalog(KodvianDbContext db, IAiProviderConfigurationService provider)
     {
-        var finance = new FinanceOverviewService(db, new EvalCurrentUser());
+        var currentUser = new EvalCurrentUser();
+        var finance = new FinanceOverviewService(db, currentUser);
         var storage = new NullFileStorage();
         return new AiToolCatalog(new ClientService(db), new ProjectService(db, storage, Options.Create(new StorageOptions())),
+            new ProjectDeveloperAssignmentService(db),
+            new ProjectDeveloperContractService(db),
+            new DeveloperPaymentService(db, storage, Options.Create(new StorageOptions()), new DeveloperPaymentAccountingService(db, currentUser)),
             new TaskService(db, storage, NullLogger<TaskService>.Instance), new MeetingService(db), finance, new DashboardService(db, finance),
             new FinancialMovementService(db, storage, Options.Create(new StorageOptions()), finance), provider, new ActiveSession(), db);
     }

@@ -82,7 +82,7 @@ Este documento mapea cada modulo funcional con sus archivos backend principales.
 - Application: `backend/src/Kodvian.Core.Application/Ai/**`.
 - Infrastructure: `AiProviderConfigurationService`, `OpenAiResponsesClient`, `AiConversationService`, `AiToolCatalog`, `AiAuditRetentionWorker`.
 - Persistence: `AiProviderConfiguration`, `AiConversation`, `AiMessage`, `AiRun`, `AiAuditEvent`.
-- El proveedor requiere clave cifrada, conexión verificada y aprobación vigente del Administrador para datos reales. Tools L0 revalidan permisos y sesión.
+- El proveedor requiere clave cifrada, conexión verificada y aprobación vigente del Administrador para datos reales. El catálogo incluye consultas y acciones confirmables: las llamadas al proveedor y la preparación de propuestas revalidan la aprobación; confirmar o deshacer son operaciones locales que revalidan permisos y sesión.
 
 ## Regla de mantenimiento
 
