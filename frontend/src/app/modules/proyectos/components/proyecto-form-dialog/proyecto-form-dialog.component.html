@@ -1,6 +1,6 @@
 ﻿<h2 mat-dialog-title class="dialog-title">{{ data.proyecto ? 'Editar proyecto' : 'Nuevo proyecto' }}</h2>
 <mat-dialog-content class="dialog-body">
-  <form [formGroup]="form" class="form-grid dialog-form">
+  <form id="project-form" [formGroup]="form" class="form-grid dialog-form" (ngSubmit)="guardar()" novalidate>
     <div class="form-section full-width">
       <p class="section-eyebrow">Contexto del proyecto</p>
       <span class="section-divider"></span>
@@ -20,19 +20,25 @@
 
     <mat-form-field appearance="outline">
       <mat-label>Nombre</mat-label>
-      <input matInput formControlName="name" />
+      <input matInput formControlName="name" maxlength="200" autocomplete="off" />
       @if (form.controls.name.hasError('required') && form.controls.name.touched) {
         <mat-error>El nombre del proyecto es obligatorio</mat-error>
+      }
+      @if (form.controls.name.hasError('maxlength')) {
+        <mat-error>El nombre no puede superar los 200 caracteres</mat-error>
       }
     </mat-form-field>
 
     <mat-form-field appearance="outline" class="full-width">
       <mat-label>Descripción</mat-label>
-      <textarea matInput rows="3" formControlName="description"></textarea>
+      <textarea matInput rows="3" formControlName="description" maxlength="2000"></textarea>
+      @if (form.controls.description.hasError('maxlength')) {
+        <mat-error>La descripción no puede superar los 2000 caracteres</mat-error>
+      }
     </mat-form-field>
 
     <div class="form-section full-width">
-      <p class="section-eyebrow">Planificacion y seguimiento</p>
+      <p class="section-eyebrow">Planificación y seguimiento</p>
       <span class="section-divider"></span>
     </div>
 
@@ -74,6 +80,9 @@
     <mat-form-field appearance="outline">
       <mat-label>Color en agenda</mat-label>
       <input matInput type="color" formControlName="calendarColor" />
+      @if (form.controls.calendarColor.hasError('pattern')) {
+        <mat-error>Usa un color hexadecimal válido</mat-error>
+      }
     </mat-form-field>
 
     <mat-form-field appearance="outline">
@@ -81,7 +90,7 @@
       <input matInput [matDatepicker]="estimatedDeliveryDatePicker" formControlName="estimatedDeliveryDate" />
       <mat-datepicker-toggle matIconSuffix [for]="estimatedDeliveryDatePicker"></mat-datepicker-toggle>
       <mat-datepicker #estimatedDeliveryDatePicker></mat-datepicker>
-      @if (form.hasError('invalidEstimatedDeliveryDate')) {
+      @if (form.hasError('invalidEstimatedDeliveryDate') && (intentoGuardar || form.controls.estimatedDeliveryDate.touched)) {
         <mat-error>La fecha estimada no puede ser anterior a la fecha de inicio</mat-error>
       }
     </mat-form-field>
@@ -91,19 +100,28 @@
       <input matInput [matDatepicker]="closingDatePicker" formControlName="closingDate" />
       <mat-datepicker-toggle matIconSuffix [for]="closingDatePicker"></mat-datepicker-toggle>
       <mat-datepicker #closingDatePicker></mat-datepicker>
-      @if (form.hasError('invalidClosingDate')) {
+      @if (form.hasError('invalidClosingDate') && (intentoGuardar || form.controls.closingDate.touched)) {
         <mat-error>La fecha de cierre no puede ser anterior a la fecha de inicio</mat-error>
       }
     </mat-form-field>
 
     <mat-form-field appearance="outline">
       <mat-label>Presupuesto</mat-label>
-      <input matInput type="number" formControlName="budget" />
+      <input matInput type="number" min="0" step="0.01" formControlName="budget" />
+      @if (form.controls.budget.hasError('min')) {
+        <mat-error>El presupuesto no puede ser negativo</mat-error>
+      }
     </mat-form-field>
 
     <mat-form-field appearance="outline">
       <mat-label>Porcentaje de avance</mat-label>
-      <input matInput type="number" formControlName="progressPercentage" />
+      <input matInput type="number" min="0" max="100" step="1" formControlName="progressPercentage" />
+      @if (form.controls.progressPercentage.hasError('min') || form.controls.progressPercentage.hasError('max')) {
+        <mat-error>El avance debe estar entre 0 y 100</mat-error>
+      }
+      @if (form.controls.progressPercentage.hasError('integer')) {
+        <mat-error>El avance debe ser un número entero</mat-error>
+      }
     </mat-form-field>
 
     <div class="full-width toggle-row">
@@ -113,5 +131,5 @@
 </mat-dialog-content>
 <mat-dialog-actions align="end" class="dialog-actions">
   <button mat-button mat-dialog-close class="action-cancel">Cancelar</button>
-  <button mat-flat-button color="primary" class="action-save" (click)="guardar()">Guardar</button>
+  <button mat-flat-button color="primary" class="action-save" type="submit" form="project-form">Guardar proyecto</button>
 </mat-dialog-actions>

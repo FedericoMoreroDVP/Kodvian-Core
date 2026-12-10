@@ -2,3 +2,33 @@
 
 @include dialog.dialog-form-grid(860px);
 @include dialog.dialog-premium-shell();
+
+.dialog-body {
+  overflow-y: auto;
+  overflow-x: hidden;
+}
+
+.dialog-form {
+  padding-bottom: 6px;
+}
+
+.form-section {
+  &:first-child {
+    margin-top: 0;
+  }
+}
+
+:host ::ng-deep .mat-mdc-form-field input[type='color'] {
+  min-height: 34px;
+  padding: 4px 6px;
+  cursor: pointer;
+}
+
+:host ::ng-deep .mat-mdc-form-field input[type='number'] {
+  appearance: textfield;
+}
+
+:host ::ng-deep .mat-mdc-form-field input[type='number']::-webkit-inner-spin-button,
+:host ::ng-deep .mat-mdc-form-field input[type='number']::-webkit-outer-spin-button {
+  margin: 0;
+}

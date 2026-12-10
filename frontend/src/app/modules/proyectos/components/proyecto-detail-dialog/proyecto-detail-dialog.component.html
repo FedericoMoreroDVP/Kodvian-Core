@@ -1,4 +1,7 @@
-<h2 mat-dialog-title class="dialog-title">Detalle del proyecto</h2>
+<h2 mat-dialog-title class="dialog-title">
+  <span>Detalle del proyecto</span>
+  <small>{{ valor(proyecto.name) }}</small>
+</h2>
 <mat-dialog-content class="dialog-body">
   <div class="detail-grid">
     <article class="detail-card full-width">
@@ -28,7 +31,13 @@
         </p>
       </div>
       <div class="detail-row"><span class="label">Prioridad</span><p class="value"><span class="priority-chip">{{ valor(proyecto.priority) }}</span></p></div>
-      <div class="detail-row"><span class="label">Porcentaje de avance</span><p class="value">{{ proyecto.progressPercentage }}%</p></div>
+      <div class="detail-row">
+        <span class="label">Porcentaje de avance</span>
+        <div class="progress-detail" [attr.aria-label]="'Avance ' + proyecto.progressPercentage + '%'">
+          <div class="progress-track" aria-hidden="true"><span [style.width.%]="proyecto.progressPercentage"></span></div>
+          <strong class="value">{{ proyecto.progressPercentage }}%</strong>
+        </div>
+      </div>
       <div class="detail-row">
         <span class="label">Activo</span>
         <p class="value"><span class="active-chip" [class.active-yes]="proyecto.isActive" [class.active-no]="!proyecto.isActive">{{ proyecto.isActive ? 'Si' : 'No' }}</span></p>
@@ -37,10 +46,10 @@
 
     <article class="detail-card">
       <p class="section-eyebrow">Fechas y presupuesto</p>
-      <div class="detail-row"><span class="label">Fecha de inicio</span><p class="value">{{ valor(proyecto.startDate) }}</p></div>
-      <div class="detail-row"><span class="label">Fecha de entrega estimada</span><p class="value">{{ valor(proyecto.estimatedDeliveryDate) }}</p></div>
-      <div class="detail-row"><span class="label">Fecha de cierre</span><p class="value">{{ valor(proyecto.closingDate) }}</p></div>
-      <div class="detail-row"><span class="label">Presupuesto</span><p class="value">{{ proyecto.budget ? (proyecto.budget | currency:'ARS':'symbol':'1.0-0') : '-' }}</p></div>
+      <div class="detail-row"><span class="label">Fecha de inicio</span><p class="value">{{ mostrarFecha(proyecto.startDate) }}</p></div>
+      <div class="detail-row"><span class="label">Fecha de entrega estimada</span><p class="value">{{ mostrarFecha(proyecto.estimatedDeliveryDate) }}</p></div>
+      <div class="detail-row"><span class="label">Fecha de cierre</span><p class="value">{{ mostrarFecha(proyecto.closingDate) }}</p></div>
+      <div class="detail-row"><span class="label">Presupuesto</span><p class="value">{{ proyecto.budget !== null && proyecto.budget !== undefined ? (proyecto.budget | currency:'ARS':'symbol':'1.0-0') : '-' }}</p></div>
     </article>
 
     <article class="detail-card full-width">
@@ -78,8 +87,15 @@
     </article>
 
     <article class="detail-card full-width">
-      <p class="section-eyebrow">Descripcion</p>
+      <p class="section-eyebrow">Descripción</p>
       <div class="detail-row"><p class="value">{{ valor(proyecto.description) }}</p></div>
+    </article>
+
+    <article class="detail-card metadata-card full-width">
+      <span>Creado {{ mostrarFecha(proyecto.createdAt) }}</span>
+      @if (proyecto.updatedAt) {
+        <span>Actualizado {{ mostrarFecha(proyecto.updatedAt) }}</span>
+      }
     </article>
   </div>
 </mat-dialog-content>

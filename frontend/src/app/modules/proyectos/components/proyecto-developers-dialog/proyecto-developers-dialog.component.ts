@@ -84,6 +84,19 @@ export class ProyectoDevelopersDialogComponent implements OnInit {
   get canViewEconomics(): boolean {
     return this.authSession.user?.permissions.includes('finances.read') ?? false;
   }
+  get canWriteProjects(): boolean {
+    return this.authSession.user?.permissions.includes('projects.write') ?? false;
+  }
+  get canWriteTeam(): boolean {
+    return this.authSession.user?.permissions.includes('team.write') ?? false;
+  }
+  get canManageEconomics(): boolean {
+    const user = this.authSession.user;
+    return !!user
+      && user.permissions.includes('projects.write')
+      && user.permissions.includes('finances.write')
+      && user.roles.includes('Administrador');
+  }
   get projectCanceled(): boolean { return this.projectDetail?.status === 'Cancelado'; }
 
   get selectedAnalyst(): LookupItem | undefined {
@@ -133,6 +146,10 @@ export class ProyectoDevelopersDialogComponent implements OnInit {
   }
 
   loadDevelopers(): void {
+    if (!this.canWriteTeam) {
+      return;
+    }
+
     this.proyectosService.obtenerDesarrolladores().subscribe({
       next: (data) => this.developers = data,
       error: () => this.snackBar.open('No se pudieron cargar los desarrolladores', 'Cerrar', { duration: 3500 })
@@ -147,6 +164,10 @@ export class ProyectoDevelopersDialogComponent implements OnInit {
   }
 
   guardarAnalista(): void {
+    if (!this.canWriteProjects) {
+      return;
+    }
+
     if (!this.projectDetail) {
       this.snackBar.open('Esperá a que cargue el proyecto', 'Cerrar', { duration: 2500 });
       return;
@@ -210,6 +231,10 @@ export class ProyectoDevelopersDialogComponent implements OnInit {
   }
 
   asignarDesarrollador(): void {
+    if (!this.canWriteProjects) {
+      return;
+    }
+
     if (!this.selectedDeveloperId) {
       this.snackBar.open('Seleccioná un desarrollador', 'Cerrar', { duration: 2500 });
       return;
@@ -226,6 +251,10 @@ export class ProyectoDevelopersDialogComponent implements OnInit {
   }
 
   quitarAsignacion(assignment: AsignacionDesarrolladorProyecto): void {
+    if (!this.canWriteProjects) {
+      return;
+    }
+
     const confirmed = window.confirm(`Se quitará a ${assignment.developerName} del equipo operativo del proyecto. ¿Continuar?`);
     if (!confirmed) {
       return;
@@ -248,6 +277,10 @@ export class ProyectoDevelopersDialogComponent implements OnInit {
   }
 
   crearDesarrollador(): void {
+    if (!this.canWriteTeam) {
+      return;
+    }
+
     const ref = this.dialog.open(DesarrolladorFormDialogComponent, { width: '760px', maxWidth: 'calc(100vw - 32px)', maxHeight: 'calc(100vh - 32px)', autoFocus: false });
     ref.afterClosed().subscribe((payload?: DesarrolladorFormulario) => {
       if (!payload) return;
@@ -263,7 +296,7 @@ export class ProyectoDevelopersDialogComponent implements OnInit {
   }
 
   crearContrato(): void {
-    if (this.projectCanceled) return;
+    if (this.projectCanceled || !this.canManageEconomics) return;
     const ref = this.dialog.open(ContratoDesarrolladorFormDialogComponent, {
       width: '760px',
       maxWidth: 'calc(100vw - 32px)',
@@ -286,7 +319,7 @@ export class ProyectoDevelopersDialogComponent implements OnInit {
   }
 
   crearContratoPara(row: ContractTableRow): void {
-    if (this.projectCanceled) return;
+    if (this.projectCanceled || !this.canManageEconomics) return;
     this.ensureDeveloperInList(row.developerId, row.developerName);
     const ref = this.dialog.open(ContratoDesarrolladorFormDialogComponent, {
       width: '760px',
@@ -337,6 +370,8 @@ export class ProyectoDevelopersDialogComponent implements OnInit {
   }
 
   eliminarContrato(contract: ContratoDesarrollador): void {
+    if (!this.canManageEconomics) return;
+
     const confirmed = window.confirm(`Se eliminará el acuerdo de ${contract.developerName} y se anularán sus pagos y egresos financieros vinculados. Esta acción conserva el historial como anulado. ¿Continuar?`);
     if (!confirmed) return;
     this.proyectosService.eliminarContratoDesarrollador(contract.id).subscribe({
@@ -350,7 +385,7 @@ export class ProyectoDevelopersDialogComponent implements OnInit {
   }
 
   editarContrato(contract: ContratoDesarrollador): void {
-    if (this.projectCanceled) return;
+    if (this.projectCanceled || !this.canManageEconomics) return;
     const ref = this.dialog.open(ContratoDesarrolladorFormDialogComponent, {
       width: '760px',
       maxWidth: 'calc(100vw - 32px)',
@@ -378,14 +413,19 @@ export class ProyectoDevelopersDialogComponent implements OnInit {
   }
 
   registrarPago(contract: ContratoDesarrollador, payment?: PagoDesarrollador): void {
-    if (this.projectCanceled || !contract.isActive) return;
+    if (this.projectCanceled || !contract.isActive || !this.canManageEconomics) return;
     const ref = this.dialog.open(PagoDesarrolladorFormDialogComponent, { width: '860px', maxWidth: 'calc(100vw - 32px)', maxHeight: 'calc(100vh - 32px)', autoFocus: false, data: { contractId: contract.id, currency: contract.currency, payment } });
     ref.afterClosed().subscribe((changed?: boolean) => {
       if (changed) { this.selectedContract = contract; this.loadPayments(contract.id); this.loadContracts(); }
     });
   }
-  editarPago(payment: PagoDesarrollador): void { if (!this.projectCanceled && this.selectedContract) this.registrarPago(this.selectedContract, payment); }
+  editarPago(payment: PagoDesarrollador): void {
+    if (!this.projectCanceled && this.selectedContract && this.canManageEconomics) {
+      this.registrarPago(this.selectedContract, payment);
+    }
+  }
   anularPago(payment: PagoDesarrollador): void {
+    if (!this.canManageEconomics) return;
     if (!confirm('¿Anular este pago y su egreso financiero vinculado?')) return;
     this.proyectosService.anularPago(payment).subscribe({ next: () => this.loadPayments(payment.contractId),
       error: e => this.snackBar.open(e?.error?.message ?? 'No se pudo anular', 'Cerrar', { duration: 4000 }) });
@@ -413,6 +453,8 @@ export class ProyectoDevelopersDialogComponent implements OnInit {
   }
 
   eliminarComprobante(paymentId: string, receipt: ComprobanteArchivo): void {
+    if (!this.canManageEconomics) return;
+
     const confirmed = window.confirm(`Se eliminará el comprobante ${receipt.fileName}. ¿Continuar?`);
     if (!confirmed) {
       return;

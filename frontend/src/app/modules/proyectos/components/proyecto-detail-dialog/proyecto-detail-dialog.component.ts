@@ -117,6 +117,16 @@ export class ProyectoDetailDialogComponent implements OnInit {
     return texto === null || texto === undefined || texto === '' ? '-' : String(texto);
   }
 
+  mostrarFecha(fecha?: string | null): string {
+    if (!fecha) return '-';
+
+    const [datePart] = fecha.split('T');
+    const parts = datePart.split('-');
+    if (parts.length !== 3) return fecha;
+
+    return `${parts[2]}/${parts[1]}/${parts[0]}`;
+  }
+
   mostrarEstado(estado: string): string {
     if (estado === 'Planificacion') return 'Planificación';
     if (estado === 'EnCurso') return 'En curso';

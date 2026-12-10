@@ -35,6 +35,7 @@ export class ProyectosPageComponent implements OnInit {
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly session = inject(AuthSessionService);
+  get canWrite(): boolean { return this.session.user?.permissions.includes('projects.write') ?? false; }
   get canScheduleMeetings(): boolean { return this.session.user?.permissions.includes('meetings.write') ?? false; }
 
   private debeAbrirNuevoProyecto = false;
@@ -59,6 +60,11 @@ export class ProyectosPageComponent implements OnInit {
   pageSize = 10;
   total = 0;
   cargando = false;
+  cargandoLookups = false;
+  cargandoDetalleId: string | null = null;
+  guardando = false;
+  errorCarga = '';
+  errorLookups = '';
 
   ngOnInit(): void {
     this.debeAbrirNuevoProyecto = this.route.snapshot.queryParamMap.get('accion') === 'nuevo';
@@ -67,13 +73,18 @@ export class ProyectosPageComponent implements OnInit {
   }
 
   cargarLookups(): void {
+    this.cargandoLookups = true;
+    this.errorLookups = '';
     this.proyectosService.obtenerLookups().subscribe({
       next: (data: ProyectoLookups) => {
         this.clientes = data.clients;
         this.responsables = data.responsibles;
+        this.cargandoLookups = false;
         this.ejecutarAccionInicial();
       },
       error: () => {
+        this.cargandoLookups = false;
+        this.errorLookups = 'No se pudieron cargar los datos de referencia.';
         this.snackBar.open('No se pudieron cargar los datos de referencia', 'Cerrar', { duration: 3500 });
         this.ejecutarAccionInicial();
       }
@@ -87,11 +98,14 @@ export class ProyectosPageComponent implements OnInit {
 
     this.debeAbrirNuevoProyecto = false;
     this.router.navigate([], { relativeTo: this.route, queryParams: {}, replaceUrl: true });
-    this.abrirNuevoProyecto();
+    if (this.canWrite && !this.errorLookups) {
+      this.abrirNuevoProyecto();
+    }
   }
 
   cargarProyectos(): void {
     this.cargando = true;
+    this.errorCarga = '';
     this.proyectosService.obtenerListado({ pageNumber: this.pageNumber, pageSize: this.pageSize, search: this.filtrosForm.value.search?.trim() || undefined, clientId: this.filtrosForm.value.clientId || undefined, status: (this.filtrosForm.value.status as EstadoProyecto | '') || undefined, priority: (this.filtrosForm.value.priority as PrioridadProyecto | '') || undefined }).subscribe({
       next: (result) => {
         this.proyectos = result.items;
@@ -99,19 +113,36 @@ export class ProyectosPageComponent implements OnInit {
         this.cargando = false;
       },
       error: () => {
-        this.proyectos = [];
-        this.total = 0;
         this.cargando = false;
+        this.errorCarga = 'Ocurrió un error al cargar los proyectos.';
         this.snackBar.open('Ocurrió un error al cargar los proyectos', 'Cerrar', { duration: 3500 });
       }
     });
   }
 
-  aplicarFiltros(): void { this.pageNumber = 1; this.cargarProyectos(); }
-  limpiarFiltros(): void { this.filtrosForm.reset({ search: '', clientId: '', status: '', priority: '' }); this.pageNumber = 1; this.cargarProyectos(); }
-  cambiarPagina(event: PageEvent): void { this.pageNumber = event.pageIndex + 1; this.pageSize = event.pageSize; this.cargarProyectos(); }
+  aplicarFiltros(): void {
+    if (this.guardando) return;
+    this.pageNumber = 1;
+    this.cargarProyectos();
+  }
+
+  limpiarFiltros(): void {
+    if (this.guardando) return;
+    this.filtrosForm.reset({ search: '', clientId: '', status: '', priority: '' });
+    this.pageNumber = 1;
+    this.cargarProyectos();
+  }
+
+  cambiarPagina(event: PageEvent): void {
+    if (this.guardando) return;
+    this.pageNumber = event.pageIndex + 1;
+    this.pageSize = event.pageSize;
+    this.cargarProyectos();
+  }
 
   abrirNuevoProyecto(): void {
+    if (!this.canWrite || this.cargandoLookups || this.errorLookups || this.guardando) return;
+
     const dialogRef = this.dialog.open(ProyectoFormDialogComponent, {
       width: '980px',
       maxWidth: 'calc(100vw - 32px)',
@@ -121,29 +152,37 @@ export class ProyectosPageComponent implements OnInit {
     });
     dialogRef.afterClosed().subscribe((formValue?: ProyectoFormulario) => {
       if (!formValue) return;
-      this.proyectosService.crear(formValue).subscribe({
-        next: () => { this.snackBar.open('El proyecto se creó correctamente', 'Cerrar', { duration: 3000 }); this.cargarProyectos(); },
-        error: (error) => this.snackBar.open(error?.error?.message ?? 'Ocurrió un error al guardar', 'Cerrar', { duration: 3500 })
-      });
+      this.guardarProyecto(formValue);
     });
   }
 
   verDetalle(row: ProyectoListado): void {
+    if (this.cargandoDetalleId || this.guardando) return;
+    this.cargandoDetalleId = row.id;
     this.proyectosService.obtenerDetalle(row.id).subscribe({
-      next: (detalle: ProyectoDetalle) => this.dialog.open(ProyectoDetailDialogComponent, {
-        width: '980px',
-        maxWidth: 'calc(100vw - 32px)',
-        maxHeight: 'calc(100vh - 32px)',
-        autoFocus: false,
-        data: detalle
-      }),
-      error: () => this.snackBar.open('No se pudo obtener el detalle del proyecto', 'Cerrar', { duration: 3500 })
+      next: (detalle: ProyectoDetalle) => {
+        this.cargandoDetalleId = null;
+        this.dialog.open(ProyectoDetailDialogComponent, {
+          width: '980px',
+          maxWidth: 'calc(100vw - 32px)',
+          maxHeight: 'calc(100vh - 32px)',
+          autoFocus: false,
+          data: detalle
+        });
+      },
+      error: () => {
+        this.cargandoDetalleId = null;
+        this.snackBar.open('No se pudo obtener el detalle del proyecto', 'Cerrar', { duration: 3500 });
+      }
     });
   }
 
   editar(row: ProyectoListado): void {
+    if (!this.canWrite || this.cargandoDetalleId || this.guardando) return;
+    this.cargandoDetalleId = row.id;
     this.proyectosService.obtenerDetalle(row.id).subscribe({
       next: (detalle: ProyectoDetalle) => {
+        this.cargandoDetalleId = null;
         const dialogRef = this.dialog.open(ProyectoFormDialogComponent, {
           width: '980px',
           maxWidth: 'calc(100vw - 32px)',
@@ -153,17 +192,39 @@ export class ProyectosPageComponent implements OnInit {
         });
         dialogRef.afterClosed().subscribe((formValue?: ProyectoFormulario) => {
           if (!formValue) return;
-          this.proyectosService.actualizar(row.id, formValue).subscribe({
-            next: () => { this.snackBar.open('El proyecto se actualizó correctamente', 'Cerrar', { duration: 3000 }); this.cargarProyectos(); },
-            error: (error) => this.snackBar.open(error?.error?.message ?? 'Ocurrió un error al guardar', 'Cerrar', { duration: 3500 })
-          });
+          this.guardarProyecto(formValue, row.id);
         });
       },
-      error: () => this.snackBar.open('No se pudo cargar la información para editar', 'Cerrar', { duration: 3500 })
+      error: () => {
+        this.cargandoDetalleId = null;
+        this.snackBar.open('No se pudo cargar la información para editar', 'Cerrar', { duration: 3500 });
+      }
+    });
+  }
+
+  private guardarProyecto(payload: ProyectoFormulario, id?: string): void {
+    if (!this.canWrite || this.guardando) return;
+
+    this.guardando = true;
+    const request = id
+      ? this.proyectosService.actualizar(id, payload)
+      : this.proyectosService.crear(payload);
+
+    request.subscribe({
+      next: () => {
+        this.guardando = false;
+        this.snackBar.open(id ? 'El proyecto se actualizó correctamente' : 'El proyecto se creó correctamente', 'Cerrar', { duration: 3000 });
+        this.cargarProyectos();
+      },
+      error: (error) => {
+        this.guardando = false;
+        this.snackBar.open(error?.error?.message ?? 'Ocurrió un error al guardar', 'Cerrar', { duration: 3500 });
+      }
     });
   }
 
   administrarDesarrolladores(row: ProyectoListado): void {
+    if (this.guardando) return;
     this.dialog.open(ProyectoDevelopersDialogComponent, {
       width: '1240px',
       maxWidth: 'calc(100vw - 32px)',
@@ -174,6 +235,7 @@ export class ProyectosPageComponent implements OnInit {
   }
 
   agendarReunion(row: ProyectoListado): void {
+    if (!this.canScheduleMeetings || this.guardando) return;
     this.router.navigate(['/agenda'], { queryParams: { projectId: row.id, action: 'new' } });
   }
 

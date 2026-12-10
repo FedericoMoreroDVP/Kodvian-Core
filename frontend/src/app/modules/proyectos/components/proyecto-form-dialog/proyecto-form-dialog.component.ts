@@ -47,6 +47,7 @@ export class ProyectoFormDialogComponent {
   ];
 
   readonly prioridades: PrioridadProyecto[] = ['Baja', 'Media', 'Alta', 'Urgente'];
+  intentoGuardar = false;
 
   readonly form = this.fb.group({
     clientId: ['', [Validators.required]],
@@ -60,7 +61,7 @@ export class ProyectoFormDialogComponent {
     estimatedDeliveryDate: [null as Date | null],
     closingDate: [null as Date | null],
     budget: [null as number | null, [Validators.min(0)]],
-    progressPercentage: [0, [Validators.min(0), Validators.max(100)]],
+    progressPercentage: [0, [Validators.min(0), Validators.max(100), integerValidator()]],
     isActive: [true]
   }, { validators: [projectDateRangeValidator()] });
 
@@ -88,6 +89,7 @@ export class ProyectoFormDialogComponent {
   }
 
   guardar(): void {
+    this.intentoGuardar = true;
     if (this.form.invalid) {
       this.form.markAllAsTouched();
       return;
@@ -96,21 +98,21 @@ export class ProyectoFormDialogComponent {
     const raw = this.form.getRawValue();
 
     this.dialogRef.close({
-      clientId: raw.clientId,
-      name: raw.name,
-      description: raw.description || undefined,
-      calendarColor: raw.calendarColor!,
+      clientId: raw.clientId ?? '',
+      name: raw.name?.trim() ?? '',
+      description: raw.description?.trim() || undefined,
+      calendarColor: raw.calendarColor?.toUpperCase() ?? '#5AB0FF',
       responsibleId: raw.responsibleId || null,
-      status: raw.status,
-      priority: raw.priority,
+      status: raw.status ?? 'Planificacion',
+      priority: raw.priority ?? 'Media',
       startDate: formatDateToIso(raw.startDate),
       estimatedDeliveryDate: formatDateToIso(raw.estimatedDeliveryDate),
       closingDate: formatDateToIso(raw.closingDate),
-       budget: raw.budget,
-       progressPercentage: raw.progressPercentage ?? 0,
-       isActive: !!raw.isActive,
-       expectedUpdatedAt: this.data.proyecto?.updatedAt
-     } as ProyectoFormulario);
+      budget: raw.budget,
+      progressPercentage: raw.progressPercentage ?? 0,
+      isActive: !!raw.isActive,
+      expectedUpdatedAt: this.data.proyecto?.updatedAt
+    } as ProyectoFormulario);
   }
 }
 
@@ -129,5 +131,15 @@ function projectDateRangeValidator(): ValidatorFn {
     }
 
     return null;
+  };
+}
+
+function integerValidator(): ValidatorFn {
+  return (control: AbstractControl): ValidationErrors | null => {
+    if (control.value === null || control.value === undefined || control.value === '') {
+      return null;
+    }
+
+    return Number.isInteger(Number(control.value)) ? null : { integer: true };
   };
 }

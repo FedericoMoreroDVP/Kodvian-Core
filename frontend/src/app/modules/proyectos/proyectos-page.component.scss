@@ -22,6 +22,26 @@
   gap: 20px;
 }
 
+.permission-note {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 42px;
+  padding: 0 14px;
+  border: 1px solid var(--kd-border-subtle);
+  border-radius: var(--kd-radius-pill);
+  color: var(--kd-text-muted);
+  background: rgba(255, 255, 255, 0.025);
+  font-size: 12px;
+  font-weight: 700;
+
+  mat-icon {
+    width: 17px;
+    height: 17px;
+    font-size: 17px;
+  }
+}
+
 .page-copy {
   min-width: 0;
 }
@@ -88,6 +108,33 @@ h2 {
   margin-left: 8px;
   margin-right: 4px;
   color: var(--kd-text-muted);
+}
+
+.inline-alert {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 14px;
+  padding: 10px 12px;
+  border: 1px solid rgba(242, 184, 75, 0.32);
+  border-radius: 10px;
+  color: #f2cb82;
+  background: rgba(242, 184, 75, 0.08);
+  font-size: 13px;
+
+  span {
+    flex: 1;
+  }
+
+  mat-icon {
+    width: 18px;
+    height: 18px;
+    font-size: 18px;
+  }
+
+  button {
+    color: #f2cb82;
+  }
 }
 
 :host ::ng-deep .mat-mdc-form-field .mdc-notched-outline__leading,
@@ -296,6 +343,28 @@ h2 {
   font-weight: 700;
 }
 
+.progress-cell {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  min-width: 132px;
+}
+
+.progress-track {
+  width: 58px;
+  height: 6px;
+  overflow: hidden;
+  border-radius: var(--kd-radius-pill);
+  background: rgba(130, 144, 160, 0.2);
+}
+
+.progress-value {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, var(--kd-brand-600), var(--kd-brand-hover));
+}
+
 .actions-cell {
   text-align: right;
 }
@@ -379,6 +448,29 @@ h2 {
   }
 }
 
+.error-state {
+  gap: 7px;
+
+  mat-icon {
+    color: var(--kd-danger);
+  }
+
+  p {
+    color: var(--kd-text-primary);
+  }
+
+  button {
+    margin-top: 6px;
+    border-color: var(--kd-border-strong);
+    color: var(--kd-text-primary);
+  }
+}
+
+:host ::ng-deep .mat-mdc-button:disabled,
+:host ::ng-deep .mat-mdc-icon-button:disabled {
+  opacity: 0.55;
+}
+
 :host ::ng-deep .mat-mdc-paginator {
   margin-top: 12px;
   background: transparent;
@@ -424,6 +516,23 @@ h2 {
   .primary-action {
     width: 100%;
     justify-content: center;
+  }
+
+  .permission-note {
+    justify-content: center;
+  }
+
+  .inline-alert {
+    align-items: flex-start;
+    flex-wrap: wrap;
+
+    span {
+      flex: 1 1 calc(100% - 34px);
+    }
+
+    button {
+      margin-left: 28px;
+    }
   }
 
   .filtros-row {

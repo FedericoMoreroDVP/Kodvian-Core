@@ -7,14 +7,29 @@
         <p class="subtitulo">Gestión de proyectos asociados a clientes.</p>
       </div>
 
-      <button mat-flat-button color="primary" class="primary-action" (click)="abrirNuevoProyecto()">
-        <mat-icon>add</mat-icon>
-        Nuevo proyecto
-      </button>
+      @if (canWrite) {
+        <button mat-flat-button color="primary" class="primary-action" (click)="abrirNuevoProyecto()" [disabled]="cargandoLookups || !!errorLookups || guardando">
+          <mat-icon>{{ guardando ? 'sync' : 'add' }}</mat-icon>
+          {{ guardando ? 'Guardando...' : 'Nuevo proyecto' }}
+        </button>
+      } @else {
+        <span class="permission-note">
+          <mat-icon>lock</mat-icon>
+          Solo lectura
+        </span>
+      }
     </header>
 
     <mat-card class="panel-card">
-      <form [formGroup]="filtrosForm" class="filtros-row" aria-label="Filtros de proyectos">
+      @if (errorLookups) {
+        <div class="inline-alert" role="alert">
+          <mat-icon>warning</mat-icon>
+          <span>{{ errorLookups }}</span>
+          <button mat-button type="button" (click)="cargarLookups()" [disabled]="cargandoLookups">Reintentar</button>
+        </div>
+      }
+
+      <form [formGroup]="filtrosForm" class="filtros-row" aria-label="Filtros de proyectos" (ngSubmit)="aplicarFiltros()">
         <mat-form-field appearance="outline" class="search-field">
           <mat-label>Buscar por nombre</mat-label>
           <mat-icon matPrefix>search</mat-icon>
@@ -52,15 +67,15 @@
         </mat-form-field>
 
         <div class="acciones-filtro">
-          <button mat-flat-button color="primary" type="button" (click)="aplicarFiltros()">Filtrar</button>
-          <button mat-button type="button" class="clear-action" (click)="limpiarFiltros()">
+          <button mat-flat-button color="primary" type="submit" [disabled]="cargando || guardando">Filtrar</button>
+          <button mat-button type="button" class="clear-action" (click)="limpiarFiltros()" [disabled]="cargando || guardando">
             <mat-icon>restart_alt</mat-icon>
             Limpiar
           </button>
         </div>
       </form>
 
-      <div class="tabla-wrapper panel-table">
+      <div class="tabla-wrapper panel-table" [attr.aria-busy]="cargando || guardando">
         <table mat-table [dataSource]="proyectos" class="tabla-proyectos">
           <ng-container matColumnDef="name">
             <th mat-header-cell *matHeaderCellDef>Nombre</th>
@@ -93,18 +108,25 @@
 
           <ng-container matColumnDef="progress">
             <th mat-header-cell *matHeaderCellDef>Avance</th>
-            <td mat-cell *matCellDef="let row"><span class="progress-pill">{{ row.progressPercentage }}%</span></td>
+            <td mat-cell *matCellDef="let row">
+              <div class="progress-cell" [attr.aria-label]="'Avance ' + row.progressPercentage + '%'">
+                <div class="progress-track" aria-hidden="true">
+                  <span class="progress-value" [style.width.%]="row.progressPercentage"></span>
+                </div>
+                <span class="progress-pill">{{ row.progressPercentage }}%</span>
+              </div>
+            </td>
           </ng-container>
 
           <ng-container matColumnDef="actions">
             <th mat-header-cell *matHeaderCellDef>Acciones</th>
             <td mat-cell *matCellDef="let row" class="actions-cell">
               <div class="acciones-row">
-                <button mat-button type="button" class="table-action view-action" (click)="verDetalle(row)">
+                <button mat-button type="button" class="table-action view-action" (click)="verDetalle(row)" [disabled]="!!cargandoDetalleId || guardando">
                   <mat-icon>visibility</mat-icon>
-                  Ver
+                  {{ cargandoDetalleId === row.id ? 'Cargando...' : 'Ver' }}
                 </button>
-                <button mat-icon-button type="button" class="more-action" [matMenuTriggerFor]="projectActions" aria-label="Más acciones del proyecto">
+                <button mat-icon-button type="button" class="more-action" [matMenuTriggerFor]="projectActions" [disabled]="!!cargandoDetalleId || guardando" aria-label="Más acciones del proyecto">
                   <mat-icon>more_horiz</mat-icon>
                 </button>
                 <mat-menu #projectActions="matMenu">
@@ -118,10 +140,12 @@
                     <mat-icon>groups</mat-icon>
                     <span>Equipo</span>
                   </button>
-                  <button mat-menu-item type="button" (click)="editar(row)">
-                    <mat-icon>edit</mat-icon>
-                    <span>Editar</span>
-                  </button>
+                  @if (canWrite) {
+                    <button mat-menu-item type="button" (click)="editar(row)">
+                      <mat-icon>edit</mat-icon>
+                      <span>Editar</span>
+                    </button>
+                  }
                 </mat-menu>
               </div>
             </td>
@@ -131,6 +155,15 @@
           <tr mat-row *matRowDef="let row; columns: columnas"></tr>
         </table>
 
+        @if (errorCarga) {
+          <div class="table-state error-state" role="alert">
+            <mat-icon>cloud_off</mat-icon>
+            <p>No pudimos cargar los proyectos</p>
+            <small>{{ errorCarga }}</small>
+            <button mat-stroked-button type="button" (click)="cargarProyectos()" [disabled]="cargando">Reintentar</button>
+          </div>
+        }
+
         @if (cargando) {
           <div class="table-state loading-state">
             <mat-icon>sync</mat-icon>
@@ -138,7 +171,7 @@
           </div>
         }
 
-        @if (!cargando && proyectos.length === 0) {
+        @if (!cargando && !errorCarga && proyectos.length === 0) {
           <div class="table-state sin-resultados">
             <mat-icon>manage_search</mat-icon>
             <p>No se encontraron resultados</p>
@@ -147,7 +180,7 @@
         }
       </div>
 
-      <mat-paginator [length]="total" [pageSize]="pageSize" [pageIndex]="pageNumber - 1" [pageSizeOptions]="[10, 20, 50]" (page)="cambiarPagina($event)"></mat-paginator>
+      <mat-paginator [length]="total" [pageSize]="pageSize" [pageIndex]="pageNumber - 1" [pageSizeOptions]="[10, 20, 50]" [disabled]="cargando || guardando" (page)="cambiarPagina($event)"></mat-paginator>
     </mat-card>
   </div>
 </section>
