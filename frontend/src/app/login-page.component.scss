@@ -340,6 +340,27 @@ mat-form-field {
     transform 180ms ease,
     filter 180ms ease;
 
+  &::before {
+    position: absolute;
+    top: -20%;
+    bottom: -20%;
+    left: -60%;
+    width: 48%;
+    content: '';
+    background: linear-gradient(
+      90deg,
+      transparent,
+      rgba(255, 255, 255, 0.18) 30%,
+      rgba(255, 255, 255, 0.95) 50%,
+      rgba(255, 255, 255, 0.18) 70%,
+      transparent
+    );
+    transform: skewX(-20deg);
+    animation: button-sheen 1.9s ease-in-out infinite;
+    pointer-events: none;
+    z-index: 1;
+  }
+
   &:hover:not(:disabled) {
     transform: translateY(-2px);
     filter: saturate(1.1);
@@ -368,7 +389,7 @@ mat-form-field {
   align-items: center;
   justify-content: center;
   gap: 10px;
-  font-size: 13px;
+  font-size: 15px;
   font-weight: 850;
   letter-spacing: 0.01em;
 }
@@ -383,23 +404,6 @@ mat-form-field {
 .button-sheen {
   position: absolute;
   pointer-events: none;
-}
-
-.button-sheen {
-  top: -20%;
-  bottom: -20%;
-  left: -60%;
-  width: 48%;
-  background: linear-gradient(
-    90deg,
-    transparent,
-    rgba(255, 255, 255, 0.18) 30%,
-    rgba(255, 255, 255, 0.95) 50%,
-    rgba(255, 255, 255, 0.18) 70%,
-    transparent
-  );
-  transform: skewX(-20deg);
-  animation: button-sheen 1.9s ease-in-out infinite;
 }
 
 .button-spinner {
