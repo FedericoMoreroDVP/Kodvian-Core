@@ -24,6 +24,7 @@ export class LoginPageComponent implements OnInit {
   private readonly snackBar = inject(MatSnackBar);
 
   cargando = false;
+  mostrarPassword = false;
 
   readonly form = this.fb.group({
     email: ['', [Validators.required, Validators.email]],
@@ -59,6 +60,10 @@ export class LoginPageComponent implements OnInit {
         this.snackBar.open('No se pudo iniciar sesion. Verifica tus credenciales.', 'Cerrar', { duration: 3500 });
       }
     });
+  }
+
+  alternarVisibilidadPassword(): void {
+    this.mostrarPassword = !this.mostrarPassword;
   }
 
   private getPostLoginRoute(): string {

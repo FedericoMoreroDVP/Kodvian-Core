@@ -1,0 +1,1153 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#071018" />
+    <title>Kodvian · Acceso seguro</title>
+    <style>
+      :root {
+        color-scheme: dark;
+        --ink: #f4f8f6;
+        --muted: #91a39f;
+        --muted-strong: #c1cfca;
+        --canvas: #071018;
+        --surface: rgba(12, 24, 30, 0.72);
+        --surface-solid: #101f27;
+        --surface-soft: rgba(255, 255, 255, 0.045);
+        --line: rgba(180, 226, 208, 0.17);
+        --line-strong: rgba(180, 226, 208, 0.3);
+        --green: #2bd478;
+        --green-bright: #78f0ad;
+        --green-deep: #0a9d59;
+        --cyan: #55d8e9;
+        --violet: #9b83ff;
+        --danger: #ff7d86;
+        --shadow: 0 32px 90px rgba(0, 0, 0, 0.48);
+        --ease: cubic-bezier(0.22, 1, 0.36, 1);
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      html,
+      body {
+        min-height: 100%;
+        margin: 0;
+      }
+
+      body {
+        min-height: 100vh;
+        overflow-x: hidden;
+        color: var(--ink);
+        background: var(--canvas);
+        font-family:
+          Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI",
+          sans-serif;
+      }
+
+      button,
+      input {
+        font: inherit;
+      }
+
+      button {
+        cursor: pointer;
+      }
+
+      .aurora {
+        position: fixed;
+        z-index: -3;
+        inset: 0;
+        overflow: hidden;
+        background:
+          radial-gradient(circle at 7% 7%, rgba(43, 212, 120, 0.12), transparent 29rem),
+          radial-gradient(circle at 92% 93%, rgba(155, 131, 255, 0.1), transparent 32rem),
+          linear-gradient(135deg, #071018 0%, #09151d 48%, #061016 100%);
+      }
+
+      .aurora::before {
+        position: absolute;
+        inset: -30%;
+        content: "";
+        opacity: 0.7;
+        background:
+          radial-gradient(ellipse at 25% 45%, rgba(43, 212, 120, 0.14), transparent 29%),
+          radial-gradient(ellipse at 74% 52%, rgba(85, 216, 233, 0.09), transparent 27%),
+          radial-gradient(ellipse at 55% 95%, rgba(155, 131, 255, 0.1), transparent 25%);
+        filter: blur(42px);
+        animation: drift 18s ease-in-out infinite alternate;
+      }
+
+      .aurora::after {
+        position: absolute;
+        inset: 0;
+        content: "";
+        opacity: 0.27;
+        background-image:
+          linear-gradient(rgba(152, 209, 189, 0.045) 1px, transparent 1px),
+          linear-gradient(90deg, rgba(152, 209, 189, 0.045) 1px, transparent 1px);
+        background-size: 52px 52px;
+        mask-image: radial-gradient(ellipse at center, black 0%, transparent 76%);
+      }
+
+      .orb {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        --star-color: var(--green-bright);
+        background: transparent;
+        pointer-events: none;
+        will-change: opacity, transform, filter;
+      }
+
+      .orb::before,
+      .orb::after {
+        position: absolute;
+        top: 50%;
+        left: 50%;
+        content: "";
+        background: linear-gradient(90deg, transparent, var(--star-color), transparent);
+        opacity: 0.8;
+        filter: drop-shadow(0 0 5px var(--star-color));
+        pointer-events: none;
+      }
+
+      .orb::before {
+        width: var(--star-size, 36px);
+        height: 1px;
+        transform: translate(-50%, -50%);
+      }
+
+      .orb::after {
+        width: 1px;
+        height: var(--star-size, 36px);
+        transform: translate(-50%, -50%);
+        background: linear-gradient(180deg, transparent, var(--star-color), transparent);
+      }
+
+      .orb--green {
+        top: 16%;
+        left: 11%;
+        --star-color: var(--green-bright);
+        --star-size: 38px;
+        animation: twinkle 2.2s ease-in-out infinite;
+      }
+
+      .orb--cyan {
+        top: 25%;
+        right: 16%;
+        --star-color: var(--cyan);
+        --star-size: 28px;
+        animation: twinkle 2.6s 0.8s ease-in-out infinite;
+      }
+
+      .orb--violet {
+        bottom: 11%;
+        left: 48%;
+        --star-color: var(--violet);
+        --star-size: 32px;
+        animation: twinkle 3s 1.5s ease-in-out infinite;
+      }
+
+      .page {
+        width: min(100%, 520px);
+        min-height: 100vh;
+        margin: 0 auto;
+        padding: 32px 20px;
+        display: grid;
+        align-items: center;
+      }
+
+      .shell {
+        position: relative;
+        display: grid;
+        grid-template-columns: 1fr;
+        width: 100%;
+        min-height: auto;
+        overflow: visible;
+      }
+
+      .shell::before {
+        display: none;
+      }
+
+      .intro {
+        position: relative;
+        display: block;
+        min-width: 0;
+        padding: 0 0 25px;
+        border-right: 0;
+      }
+
+      .brand-lockup {
+        display: inline-flex;
+        align-items: center;
+        gap: 13px;
+        width: fit-content;
+        color: var(--ink);
+        text-decoration: none;
+      }
+
+      .intro .brand-lockup {
+        display: block;
+        margin: 0 auto;
+      }
+
+      .intro-copy,
+      .system-card {
+        display: none;
+      }
+
+      .brand-wordmark {
+        display: block;
+        width: min(265px, 100%);
+        height: auto;
+        margin: 0 auto;
+        filter:
+          drop-shadow(0 0 18px rgba(43, 212, 120, 0.12))
+          drop-shadow(0 12px 28px rgba(0, 0, 0, 0.22));
+      }
+
+      .brand-symbol {
+        position: relative;
+        display: grid;
+        place-items: center;
+        width: 38px;
+        height: 38px;
+        overflow: hidden;
+        border: 1px solid rgba(120, 240, 173, 0.55);
+        border-radius: 12px;
+        background:
+          linear-gradient(135deg, rgba(120, 240, 173, 0.2), transparent),
+          rgba(23, 112, 72, 0.2);
+        box-shadow:
+          inset 0 0 18px rgba(120, 240, 173, 0.1),
+          0 0 24px rgba(43, 212, 120, 0.13);
+      }
+
+      .brand-symbol::after {
+        position: absolute;
+        width: 46px;
+        height: 10px;
+        content: "";
+        background: rgba(120, 240, 173, 0.22);
+        transform: rotate(-44deg);
+        filter: blur(5px);
+      }
+
+      .brand-symbol svg {
+        position: relative;
+        z-index: 1;
+        width: 23px;
+        height: 23px;
+      }
+
+      .brand-word {
+        display: grid;
+        line-height: 1;
+      }
+
+      .brand-name {
+        font-size: 21px;
+        font-weight: 760;
+        letter-spacing: -0.055em;
+      }
+
+      .brand-name b {
+        color: var(--green-bright);
+        font-weight: inherit;
+      }
+
+      .brand-caption {
+        margin-top: 5px;
+        color: #b7c8c1;
+        font-size: 8px;
+        font-weight: 700;
+        letter-spacing: 0.19em;
+      }
+
+      .intro-copy {
+        max-width: 560px;
+        margin: auto 0;
+        padding: 70px 0 44px;
+      }
+
+      .eyebrow {
+        display: inline-flex;
+        align-items: center;
+        gap: 9px;
+        margin: 0 0 22px;
+        color: var(--green-bright);
+        font-size: 11px;
+        font-weight: 800;
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+      }
+
+      .eyebrow::before {
+        width: 24px;
+        height: 1px;
+        content: "";
+        background: var(--green);
+        box-shadow: 0 0 12px var(--green);
+      }
+
+      h1 {
+        max-width: 610px;
+        margin: 0;
+        font-size: clamp(42px, 5vw, 76px);
+        font-weight: 690;
+        line-height: 0.98;
+        letter-spacing: -0.07em;
+      }
+
+      h1 span {
+        color: transparent;
+        background: linear-gradient(100deg, var(--green-bright), var(--cyan) 72%);
+        background-clip: text;
+        -webkit-background-clip: text;
+      }
+
+      .intro-copy > p:not(.eyebrow) {
+        max-width: 480px;
+        margin: 26px 0 0;
+        color: var(--muted);
+        font-size: 16px;
+        line-height: 1.7;
+      }
+
+      .feature-row {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px;
+        margin-top: 32px;
+      }
+
+      .feature {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        min-height: 34px;
+        padding: 0 12px;
+        border: 1px solid rgba(180, 226, 208, 0.13);
+        border-radius: 999px;
+        color: var(--muted-strong);
+        background: rgba(255, 255, 255, 0.035);
+        font-size: 11px;
+        font-weight: 650;
+      }
+
+      .feature svg {
+        width: 14px;
+        height: 14px;
+        color: var(--green-bright);
+      }
+
+      .system-card {
+        position: relative;
+        width: min(100%, 475px);
+        min-height: 134px;
+        padding: 19px;
+        overflow: hidden;
+        border: 1px solid rgba(180, 226, 208, 0.14);
+        border-radius: 18px;
+        background:
+          linear-gradient(115deg, rgba(43, 212, 120, 0.08), transparent 46%),
+          rgba(7, 17, 23, 0.72);
+        box-shadow: 0 20px 50px rgba(0, 0, 0, 0.18);
+      }
+
+      .system-card::after {
+        position: absolute;
+        right: -45px;
+        bottom: -80px;
+        width: 180px;
+        height: 180px;
+        content: "";
+        border-radius: 50%;
+        background: rgba(43, 212, 120, 0.16);
+        filter: blur(34px);
+      }
+
+      .system-top {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        margin-bottom: 19px;
+      }
+
+      .system-label {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        color: var(--muted-strong);
+        font-size: 11px;
+        font-weight: 700;
+      }
+
+      .live-dot {
+        width: 7px;
+        height: 7px;
+        border-radius: 50%;
+        background: var(--green);
+        box-shadow: 0 0 0 4px rgba(43, 212, 120, 0.11), 0 0 13px var(--green);
+      }
+
+      .system-time {
+        color: var(--muted);
+        font-size: 10px;
+        font-variant-numeric: tabular-nums;
+      }
+
+      .signal-row {
+        display: grid;
+        grid-template-columns: 1fr 1fr 1fr;
+        gap: 10px;
+      }
+
+      .signal {
+        padding: 11px;
+        border: 1px solid rgba(180, 226, 208, 0.09);
+        border-radius: 11px;
+        background: rgba(255, 255, 255, 0.03);
+      }
+
+      .signal small {
+        display: block;
+        margin-bottom: 9px;
+        color: var(--muted);
+        font-size: 9px;
+      }
+
+      .signal strong {
+        display: block;
+        color: var(--ink);
+        font-size: 17px;
+        letter-spacing: -0.05em;
+      }
+
+      .signal strong span {
+        color: var(--green-bright);
+        font-size: 10px;
+        letter-spacing: 0;
+      }
+
+      .login-zone {
+        position: relative;
+        display: grid;
+        place-items: center;
+        padding: 0;
+      }
+
+      .login-card {
+        position: relative;
+        width: min(100%, 410px);
+        padding: 32px;
+        border: 1px solid var(--line-strong);
+        border-radius: 24px;
+        background:
+          linear-gradient(155deg, rgba(255, 255, 255, 0.075), transparent 34%),
+          linear-gradient(180deg, rgba(14, 32, 39, 0.92), rgba(9, 20, 27, 0.85));
+        box-shadow:
+          inset 0 1px 0 rgba(255, 255, 255, 0.1),
+          0 0 0 1px rgba(43, 212, 120, 0.035),
+          var(--shadow);
+        backdrop-filter: blur(22px);
+      }
+
+      .login-card::before {
+        position: absolute;
+        top: -1px;
+        right: 17%;
+        left: 17%;
+        height: 1px;
+        content: "";
+        background: linear-gradient(90deg, transparent, var(--cyan), transparent);
+        box-shadow: 0 0 22px 2px rgba(85, 216, 233, 0.34);
+      }
+
+      .secure-badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 7px;
+        min-height: 28px;
+        padding: 0 10px;
+        border: 1px solid rgba(43, 212, 120, 0.22);
+        border-radius: 999px;
+        color: var(--green-bright);
+        background: rgba(43, 212, 120, 0.08);
+        font-size: 10px;
+        font-weight: 800;
+        letter-spacing: 0.1em;
+        text-transform: uppercase;
+      }
+
+      .secure-badge svg {
+        width: 13px;
+        height: 13px;
+      }
+
+      .login-heading {
+        margin: 28px 0 26px;
+      }
+
+      .login-heading h2 {
+        margin: 0;
+        font-size: 31px;
+        font-weight: 680;
+        letter-spacing: -0.06em;
+      }
+
+      .login-heading p {
+        margin: 9px 0 0;
+        color: var(--muted);
+        font-size: 13px;
+        line-height: 1.55;
+      }
+
+      .field {
+        position: relative;
+        margin-bottom: 15px;
+      }
+
+      .field-icon {
+        position: absolute;
+        top: 17px;
+        left: 15px;
+        z-index: 1;
+        width: 18px;
+        height: 18px;
+        color: #78928b;
+        pointer-events: none;
+        transition: color 180ms ease;
+      }
+
+      .field input {
+        width: 100%;
+        min-height: 56px;
+        padding: 20px 16px 7px 46px;
+        border: 1px solid rgba(180, 226, 208, 0.17);
+        border-radius: 13px;
+        outline: none;
+        color: var(--ink);
+        background: rgba(3, 12, 17, 0.45);
+        font-size: 14px;
+        transition:
+          border-color 180ms ease,
+          box-shadow 180ms ease,
+          background 180ms ease;
+      }
+
+      .field label {
+        position: absolute;
+        top: 19px;
+        left: 46px;
+        color: #8ba09a;
+        font-size: 13px;
+        pointer-events: none;
+        transform-origin: left top;
+        transition:
+          transform 180ms var(--ease),
+          color 180ms ease,
+          top 180ms var(--ease);
+      }
+
+      .field input:focus,
+      .field input:not(:placeholder-shown) {
+        border-color: rgba(120, 240, 173, 0.7);
+        background: rgba(4, 17, 20, 0.68);
+        box-shadow:
+          0 0 0 3px rgba(43, 212, 120, 0.1),
+          0 0 22px rgba(43, 212, 120, 0.08);
+      }
+
+      .field input:focus ~ label,
+      .field input:not(:placeholder-shown) ~ label {
+        top: 9px;
+        color: var(--green-bright);
+        font-size: 10px;
+        transform: scale(0.92);
+      }
+
+      .field:focus-within .field-icon {
+        color: var(--green-bright);
+      }
+
+      .field input::placeholder {
+        color: transparent;
+      }
+
+      .password-toggle {
+        position: absolute;
+        top: 13px;
+        right: 9px;
+        display: grid;
+        place-items: center;
+        width: 30px;
+        height: 30px;
+        border: 0;
+        border-radius: 8px;
+        color: #78928b;
+        background: transparent;
+      }
+
+      .password-toggle:hover,
+      .password-toggle:focus-visible {
+        color: var(--green-bright);
+        background: rgba(120, 240, 173, 0.1);
+        outline: none;
+      }
+
+      .password-toggle svg {
+        width: 17px;
+        height: 17px;
+      }
+
+      .form-options {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        margin: 4px 0 22px;
+        color: var(--muted);
+        font-size: 11px;
+      }
+
+      .remember {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        cursor: pointer;
+        user-select: none;
+      }
+
+      .remember input {
+        width: 15px;
+        height: 15px;
+        margin: 0;
+        accent-color: var(--green);
+      }
+
+      .text-button {
+        padding: 0;
+        border: 0;
+        color: var(--green-bright);
+        background: none;
+        font-size: inherit;
+        font-weight: 700;
+      }
+
+      .text-button:hover {
+        color: #b0ffd0;
+        text-decoration: underline;
+        text-underline-offset: 3px;
+      }
+
+      .submit-button {
+        position: relative;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 10px;
+        width: 100%;
+        min-height: 54px;
+        overflow: hidden;
+        border: 1px solid rgba(146, 255, 190, 0.55);
+        border-radius: 13px;
+        color: #03120a;
+        background: linear-gradient(
+          105deg,
+          #18b964 0%,
+          #70eea7 30%,
+          #d8ffe7 50%,
+          #2bd478 72%,
+          #9dffc2 100%
+        );
+        background-size: 320% 100%;
+        background-position: 0% 50%;
+        box-shadow:
+          0 10px 28px rgba(43, 212, 120, 0.2),
+          inset 0 1px 0 rgba(255, 255, 255, 0.4);
+        animation:
+          button-glow 2.8s ease-in-out infinite,
+          button-breathe 2.4s ease-in-out infinite;
+        font-size: 13px;
+        font-weight: 850;
+        letter-spacing: 0.01em;
+        transition:
+          transform 180ms var(--ease),
+          box-shadow 180ms ease,
+          filter 180ms ease;
+      }
+
+      .submit-button::before {
+        position: absolute;
+        top: -20%;
+        bottom: -20%;
+        left: -60%;
+        width: 48%;
+        content: "";
+        background: linear-gradient(
+          90deg,
+          transparent,
+          rgba(255, 255, 255, 0.18) 30%,
+          rgba(255, 255, 255, 0.95) 50%,
+          rgba(255, 255, 255, 0.18) 70%,
+          transparent
+        );
+        transform: skewX(-20deg);
+        transition: left 650ms var(--ease);
+        animation: button-sheen 1.9s ease-in-out infinite;
+        pointer-events: none;
+      }
+
+      .submit-button::after {
+        position: absolute;
+        inset: 0;
+        content: "";
+        border: 1px solid rgba(255, 255, 255, 0.72);
+        border-radius: inherit;
+        opacity: 0;
+        animation: button-ring 2.4s ease-in-out infinite;
+        pointer-events: none;
+      }
+
+      .submit-button:hover {
+        transform: translateY(-2px);
+        filter: saturate(1.1);
+        box-shadow:
+          0 15px 38px rgba(43, 212, 120, 0.31),
+          0 0 0 4px rgba(43, 212, 120, 0.08),
+          inset 0 1px 0 rgba(255, 255, 255, 0.45);
+      }
+
+      .submit-button:hover::before {
+        left: 112%;
+      }
+
+      .submit-button:active {
+        transform: translateY(0);
+      }
+
+      .submit-button svg {
+        width: 17px;
+        height: 17px;
+        animation: arrow-nudge 1.35s ease-in-out infinite;
+      }
+
+      .submit-button.is-loading {
+        cursor: wait;
+        filter: saturate(0.8);
+      }
+
+      .spinner {
+        width: 16px;
+        height: 16px;
+        border: 2px solid rgba(3, 18, 10, 0.25);
+        border-top-color: #03120a;
+        border-radius: 50%;
+        animation: spin 700ms linear infinite;
+      }
+
+      .demo-error {
+        display: none;
+        align-items: flex-start;
+        gap: 9px;
+        margin-top: 14px;
+        padding: 11px 12px;
+        border: 1px solid rgba(255, 125, 134, 0.28);
+        border-radius: 11px;
+        color: #ffc5c9;
+        background: rgba(255, 125, 134, 0.08);
+        font-size: 11px;
+        line-height: 1.45;
+      }
+
+      .demo-error.is-visible {
+        display: flex;
+        animation: enter 260ms var(--ease);
+      }
+
+      .demo-error svg {
+        flex: 0 0 auto;
+        width: 16px;
+        height: 16px;
+        color: var(--danger);
+      }
+
+      .demo-success {
+        display: none;
+        margin-top: 14px;
+        color: var(--green-bright);
+        font-size: 12px;
+        text-align: center;
+      }
+
+      .demo-success.is-visible {
+        display: block;
+        animation: enter 260ms var(--ease);
+      }
+
+      .login-footer {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 16px;
+        margin-top: 24px;
+        padding-top: 18px;
+        border-top: 1px solid rgba(180, 226, 208, 0.1);
+        color: var(--muted);
+        font-size: 10px;
+        line-height: 1.4;
+      }
+
+      .security-note {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+      }
+
+      .security-note svg {
+        width: 14px;
+        height: 14px;
+        color: var(--green);
+      }
+
+      .version {
+        color: #647b76;
+        font-variant-numeric: tabular-nums;
+      }
+
+      @keyframes drift {
+        from {
+          transform: translate3d(-2%, -1%, 0) rotate(0deg) scale(1);
+        }
+        to {
+          transform: translate3d(3%, 2%, 0) rotate(3deg) scale(1.06);
+        }
+      }
+
+      @keyframes twinkle {
+        0%,
+        100% {
+          opacity: 0.04;
+          transform: scale(0.28);
+          filter: blur(2px);
+        }
+        42% {
+          opacity: 1;
+          transform: scale(1.35);
+          filter: blur(0);
+        }
+        62% {
+          opacity: 0.48;
+          transform: scale(0.78);
+          filter: blur(1px);
+        }
+      }
+
+      @keyframes button-glow {
+        0%,
+        100% {
+          background-position: 0% 50%;
+        }
+        50% {
+          background-position: 100% 50%;
+        }
+      }
+
+      @keyframes button-breathe {
+        0%,
+        100% {
+          box-shadow:
+            0 10px 28px rgba(43, 212, 120, 0.2),
+            inset 0 1px 0 rgba(255, 255, 255, 0.4);
+        }
+        50% {
+          box-shadow:
+            0 14px 42px rgba(43, 212, 120, 0.48),
+            0 0 0 4px rgba(43, 212, 120, 0.08),
+            inset 0 1px 0 rgba(255, 255, 255, 0.55);
+        }
+      }
+
+      @keyframes button-sheen {
+        0%,
+        18% {
+          left: -60%;
+          opacity: 0;
+        }
+        30% {
+          opacity: 1;
+        }
+        56%,
+        100% {
+          left: 130%;
+          opacity: 0;
+        }
+      }
+
+      @keyframes button-ring {
+        0%,
+        100% {
+          opacity: 0;
+          box-shadow: inset 0 0 0 0 rgba(255, 255, 255, 0);
+        }
+        50% {
+          opacity: 0.85;
+          box-shadow:
+            inset 0 0 0 1px rgba(255, 255, 255, 0.7),
+            0 0 22px 2px rgba(120, 240, 173, 0.36);
+        }
+      }
+
+      @keyframes arrow-nudge {
+        0%,
+        100% {
+          transform: translateX(0);
+        }
+        50% {
+          transform: translateX(4px);
+        }
+      }
+
+      @keyframes spin {
+        to {
+          transform: rotate(360deg);
+        }
+      }
+
+      @keyframes enter {
+        from {
+          opacity: 0;
+          transform: translateY(5px);
+        }
+        to {
+          opacity: 1;
+          transform: translateY(0);
+        }
+      }
+
+      @media (max-width: 960px) {
+        .page {
+          padding: 20px;
+        }
+
+        .shell {
+          grid-template-columns: 1fr;
+          min-height: auto;
+        }
+
+        .intro {
+          padding: 0 0 22px;
+          border-right: 0;
+        }
+
+        .login-zone {
+          min-height: auto;
+          padding: 0;
+        }
+      }
+
+      @media (max-width: 540px) {
+        .page {
+          padding: 0;
+        }
+
+        .shell {
+          min-height: auto;
+        }
+
+        .intro {
+          padding: 0 0 20px;
+        }
+
+        .login-zone {
+          min-height: auto;
+          padding: 0;
+        }
+
+        .login-card {
+          padding: 25px 20px 21px;
+          border-radius: 20px;
+        }
+
+        .login-heading h2 {
+          font-size: 28px;
+        }
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        .aurora::before {
+          animation: none;
+        }
+      }
+
+    </style>
+  </head>
+  <body>
+    <div class="aurora" aria-hidden="true">
+      <span class="orb orb--green"></span>
+      <span class="orb orb--cyan"></span>
+      <span class="orb orb--violet"></span>
+    </div>
+
+    <main class="page">
+      <section class="shell" aria-label="Acceso seguro a Kodvian">
+        <div class="intro">
+          <a class="brand-lockup" href="#" aria-label="Kodvian">
+            <svg
+              class="brand-wordmark"
+              viewBox="300 50 1060 250"
+              fill="none"
+              role="img"
+              aria-labelledby="brand-title brand-description"
+            >
+              <title id="brand-title">Kodvian solutions;</title>
+              <desc id="brand-description">Kodvian solutions; soluciones informáticas</desc>
+              <text x="316" y="178" fill="#00A550" font-family="Montserrat, Poppins, Segoe UI, sans-serif" font-size="108" font-weight="700" letter-spacing="0.5">k</text>
+              <text x="380" y="178" fill="#F3F5F4" font-family="Montserrat, Poppins, Segoe UI, sans-serif" font-size="108" font-weight="700" letter-spacing="0.5">odvian</text>
+              <text x="760" y="178" fill="#F3F5F4" font-family="Montserrat, Poppins, Segoe UI, sans-serif" font-size="108" font-weight="700" letter-spacing="0.5">solutions</text>
+              <text x="1264" y="178" fill="#00A550" font-family="Montserrat, Poppins, Segoe UI, sans-serif" font-size="108" font-weight="700" letter-spacing="0.5">;</text>
+              <text x="830" y="264" text-anchor="middle" fill="#D8DFDB" font-family="Montserrat, Poppins, Segoe UI, sans-serif" font-size="42" font-weight="400" letter-spacing="4">SOLUCIONES_INFORMATICAS</text>
+            </svg>
+          </a>
+
+        </div>
+
+        <div class="login-zone">
+          <form class="login-card" id="loginForm">
+            <span class="secure-badge">
+              <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                <rect x="5" y="10" width="14" height="11" rx="2" stroke="currentColor" stroke-width="1.8" />
+                <path d="M8 10V7a4 4 0 1 1 8 0v3M12 14v3" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" />
+              </svg>
+              Acceso seguro
+            </span>
+
+            <div class="login-heading">
+              <h2>Bienvenido de nuevo</h2>
+              <p>Ingresa tus credenciales para continuar al panel operativo.</p>
+            </div>
+
+            <div class="field">
+              <svg class="field-icon" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                <rect x="3.5" y="5.5" width="17" height="13" rx="2.5" stroke="currentColor" stroke-width="1.7" />
+                <path d="m5.5 8 6.5 5 6.5-5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" />
+              </svg>
+              <input id="email" type="email" placeholder=" " autocomplete="username" required />
+              <label for="email">Correo electrónico</label>
+            </div>
+
+            <div class="field">
+              <svg class="field-icon" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                <rect x="5" y="10" width="14" height="11" rx="2" stroke="currentColor" stroke-width="1.7" />
+                <path d="M8 10V7a4 4 0 1 1 8 0v3" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" />
+              </svg>
+              <input id="password" type="password" placeholder=" " autocomplete="current-password" required />
+              <label for="password">Contraseña</label>
+              <button class="password-toggle" id="passwordToggle" type="button" aria-label="Mostrar contraseña" aria-pressed="false">
+                <svg id="eyeIcon" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                  <path d="M3.5 12s3.1-5 8.5-5 8.5 5 8.5 5-3.1 5-8.5 5-8.5-5-8.5-5Z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" />
+                  <circle cx="12" cy="12" r="2.2" stroke="currentColor" stroke-width="1.7" />
+                </svg>
+              </button>
+            </div>
+
+            <div class="form-options">
+              <label class="remember">
+                <input type="checkbox" />
+                <span>Recordarme en este dispositivo</span>
+              </label>
+              <button class="text-button" type="button">¿Olvidaste tu contraseña?</button>
+            </div>
+
+            <button class="submit-button" id="submitButton" type="submit">
+              <span id="submitLabel">Ingresar al sistema</span>
+              <svg id="submitIcon" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                <path d="M5 12h13M13 6l6 6-6 6" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" />
+              </svg>
+            </button>
+
+            <div class="demo-error" id="demoError" role="alert">
+              <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                <circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="1.7" />
+                <path d="M12 7.5v5M12 16.5h.01" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
+              </svg>
+              No pudimos validar estas credenciales. Revisa el correo y vuelve a intentarlo.
+            </div>
+
+            <p class="demo-success" id="demoSuccess" role="status">Acceso validado. Este es un estado de demostración.</p>
+
+            <div class="login-footer">
+              <span class="security-note">
+                <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                  <path d="M12 3 4.5 6v5.3c0 4.6 3.1 8.2 7.5 9.7 4.4-1.5 7.5-5.1 7.5-9.7V6L12 3Z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" />
+                  <path d="m8.8 12 2.1 2.1 4.4-4.5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" />
+                </svg>
+                Sesión protegida
+              </span>
+              <span class="version">v. 01</span>
+            </div>
+          </form>
+        </div>
+      </section>
+    </main>
+
+    <script>
+      const password = document.querySelector("#password");
+      const passwordToggle = document.querySelector("#passwordToggle");
+      const eyeIcon = document.querySelector("#eyeIcon");
+      const loginForm = document.querySelector("#loginForm");
+      const submitButton = document.querySelector("#submitButton");
+      const submitLabel = document.querySelector("#submitLabel");
+      const submitIcon = document.querySelector("#submitIcon");
+      const demoError = document.querySelector("#demoError");
+      const demoSuccess = document.querySelector("#demoSuccess");
+
+      passwordToggle.addEventListener("click", () => {
+        const visible = password.type === "text";
+        password.type = visible ? "password" : "text";
+        passwordToggle.setAttribute("aria-pressed", String(!visible));
+        passwordToggle.setAttribute("aria-label", visible ? "Mostrar contraseña" : "Ocultar contraseña");
+        eyeIcon.innerHTML = visible
+          ? '<path d="M3.5 12s3.1-5 8.5-5 8.5 5 8.5 5-3.1 5-8.5 5-8.5-5-8.5-5Z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" /><circle cx="12" cy="12" r="2.2" stroke="currentColor" stroke-width="1.7" />'
+          : '<path d="M4 4 20 20M10.6 6.9A9 9 0 0 1 12 6.8c5.4 0 8.5 5.2 8.5 5.2a16 16 0 0 1-2.7 3.1M6.4 6.8C4.5 8.1 3.5 12 3.5 12s3.1 5.2 8.5 5.2c.9 0 1.7-.1 2.5-.4" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" />';
+      });
+
+      loginForm.addEventListener("submit", (event) => {
+        event.preventDefault();
+        demoError.classList.remove("is-visible");
+        demoSuccess.classList.remove("is-visible");
+
+        if (!loginForm.checkValidity()) {
+          loginForm.reportValidity();
+          return;
+        }
+
+        submitButton.classList.add("is-loading");
+        submitButton.disabled = true;
+        submitLabel.textContent = "Validando acceso...";
+        submitIcon.outerHTML = '<span class="spinner" id="submitIcon" aria-hidden="true"></span>';
+
+        window.setTimeout(() => {
+          submitButton.classList.remove("is-loading");
+          submitButton.disabled = false;
+          submitLabel.textContent = "Ingresar al sistema";
+          document.querySelector("#submitIcon").outerHTML = '<svg id="submitIcon" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M5 12h13M13 6l6 6-6 6" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" /></svg>';
+          demoSuccess.classList.add("is-visible");
+        }, 900);
+      });
+
+      // Atajo visual para revisar el estado de error durante la presentación del demo.
+      window.addEventListener("keydown", (event) => {
+        if (event.key.toLowerCase() === "e" && event.altKey) {
+          demoSuccess.classList.remove("is-visible");
+          demoError.classList.toggle("is-visible");
+        }
+      });
+    </script>
+  </body>
+</html>

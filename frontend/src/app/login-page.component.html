@@ -1,43 +1,102 @@
-<section class="login-page">
-  <mat-card class="login-card">
+<section class="login-page" aria-labelledby="login-title">
+  <div class="aurora" aria-hidden="true">
+    <span class="orb orb--green"></span>
+    <span class="orb orb--cyan"></span>
+    <span class="orb orb--violet"></span>
+  </div>
+
+  <main class="login-shell">
     <div class="brand-row" aria-label="Identidad de marca Kodvian">
-      <img class="brand-wordmark" src="/assets/branding/kodvian-wordmark.svg" alt="Kodvian solutions, soluciones informáticas" />
+      <svg
+        class="brand-wordmark"
+        viewBox="300 50 1060 250"
+        fill="none"
+        role="img"
+        aria-labelledby="brand-title brand-description"
+      >
+        <title id="brand-title">Kodvian solutions;</title>
+        <desc id="brand-description">Kodvian solutions; soluciones informáticas</desc>
+        <text x="316" y="178" fill="#00A550" font-family="Montserrat, Poppins, Segoe UI, sans-serif" font-size="108" font-weight="700" letter-spacing="0.5">k</text>
+        <text x="380" y="178" fill="#F3F5F4" font-family="Montserrat, Poppins, Segoe UI, sans-serif" font-size="108" font-weight="700" letter-spacing="0.5">odvian</text>
+        <text x="760" y="178" fill="#F3F5F4" font-family="Montserrat, Poppins, Segoe UI, sans-serif" font-size="108" font-weight="700" letter-spacing="0.5">solutions</text>
+        <text x="1264" y="178" fill="#00A550" font-family="Montserrat, Poppins, Segoe UI, sans-serif" font-size="108" font-weight="700" letter-spacing="0.5">;</text>
+        <text x="830" y="264" text-anchor="middle" fill="#D8DFDB" font-family="Montserrat, Poppins, Segoe UI, sans-serif" font-size="42" font-weight="400" letter-spacing="4">SOLUCIONES_INFORMATICAS</text>
+      </svg>
     </div>
 
-    <div class="titles">
-      <p class="eyebrow">Acceso seguro</p>
-      <h1>Iniciar sesión</h1>
-      <p class="subtitulo">Ingresa tus credenciales para continuar al panel operativo.</p>
-    </div>
+    <mat-card class="login-card">
+      <span class="secure-badge">
+        <mat-icon aria-hidden="true">lock</mat-icon>
+        Acceso seguro
+      </span>
 
-    <form [formGroup]="form" (ngSubmit)="iniciarSesion()">
-      <mat-form-field appearance="outline">
-        <mat-label>Correo electrónico</mat-label>
-        <input matInput formControlName="email" autocomplete="username" />
-        @if (form.controls.email.hasError('required') && form.controls.email.touched) {
-          <mat-error>El correo electrónico es obligatorio</mat-error>
-        }
-        @if (form.controls.email.hasError('email') && form.controls.email.touched) {
-          <mat-error>Ingresa un correo electrónico válido</mat-error>
-        }
-      </mat-form-field>
+      <div class="titles">
+        <h1 id="login-title">Bienvenido de nuevo</h1>
+        <p class="subtitulo">Ingresa tus credenciales para continuar al panel operativo.</p>
+      </div>
 
-      <mat-form-field appearance="outline">
-        <mat-label>Contraseña</mat-label>
-        <input matInput type="password" formControlName="password" autocomplete="current-password" />
-        @if (form.controls.password.hasError('required') && form.controls.password.touched) {
-          <mat-error>La contraseña es obligatoria</mat-error>
-        }
-        @if (form.controls.password.hasError('minlength') && form.controls.password.touched) {
-          <mat-error>La contraseña debe tener al menos 8 caracteres</mat-error>
-        }
-      </mat-form-field>
+      <form [formGroup]="form" (ngSubmit)="iniciarSesion()">
+        <mat-form-field appearance="outline">
+          <mat-icon matPrefix aria-hidden="true">mail_outline</mat-icon>
+          <mat-label>Correo electrónico</mat-label>
+          <input matInput formControlName="email" autocomplete="username" />
+          @if (form.controls.email.hasError('required') && form.controls.email.touched) {
+            <mat-error>El correo electrónico es obligatorio</mat-error>
+          }
+          @if (form.controls.email.hasError('email') && form.controls.email.touched) {
+            <mat-error>Ingresa un correo electrónico válido</mat-error>
+          }
+        </mat-form-field>
 
-      <button mat-flat-button color="primary" type="submit" [disabled]="cargando">
-        {{ cargando ? 'Ingresando...' : 'Ingresar' }}
-      </button>
-    </form>
+        <mat-form-field appearance="outline">
+          <mat-icon matPrefix aria-hidden="true">lock_outline</mat-icon>
+          <mat-label>Contraseña</mat-label>
+          <input
+            matInput
+            [type]="mostrarPassword ? 'text' : 'password'"
+            formControlName="password"
+            autocomplete="current-password"
+          />
+          <button
+            class="password-toggle"
+            mat-icon-button
+            matSuffix
+            type="button"
+            [attr.aria-label]="mostrarPassword ? 'Ocultar contraseña' : 'Mostrar contraseña'"
+            [attr.aria-pressed]="mostrarPassword"
+            (click)="alternarVisibilidadPassword()"
+          >
+            <mat-icon aria-hidden="true">{{ mostrarPassword ? 'visibility_off' : 'visibility' }}</mat-icon>
+          </button>
+          @if (form.controls.password.hasError('required') && form.controls.password.touched) {
+            <mat-error>La contraseña es obligatoria</mat-error>
+          }
+          @if (form.controls.password.hasError('minlength') && form.controls.password.touched) {
+            <mat-error>La contraseña debe tener al menos 8 caracteres</mat-error>
+          }
+        </mat-form-field>
 
-    <p class="footnote">Sesión protegida con autenticación segura.</p>
-  </mat-card>
+        <button class="submit-button" mat-flat-button color="primary" type="submit" [disabled]="cargando">
+          <span class="button-sheen" aria-hidden="true"></span>
+          <span class="button-ring" aria-hidden="true"></span>
+          <span class="button-content">
+            <span>{{ cargando ? 'Ingresando...' : 'Ingresar al sistema' }}</span>
+            @if (cargando) {
+              <span class="button-spinner" aria-hidden="true"></span>
+            } @else {
+              <mat-icon aria-hidden="true">arrow_forward</mat-icon>
+            }
+          </span>
+        </button>
+      </form>
+
+      <div class="login-footer">
+        <span class="security-note">
+          <mat-icon aria-hidden="true">verified_user</mat-icon>
+          Sesión protegida
+        </span>
+        <span class="version">v. 01</span>
+      </div>
+    </mat-card>
+  </main>
 </section>
