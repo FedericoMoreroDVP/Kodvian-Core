@@ -94,7 +94,6 @@
 
     <mat-form-field appearance="outline" class="color-field">
       <mat-label>Color en agenda</mat-label>
-      <span matPrefix class="color-swatch" [style.backgroundColor]="form.controls.calendarColor.value" aria-hidden="true"></span>
       <input matInput type="color" formControlName="calendarColor" />
       <span matSuffix class="color-value">{{ form.controls.calendarColor.value }}</span>
       <mat-hint>Elegí un color para reconocerlo rápidamente.</mat-hint>

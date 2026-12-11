@@ -302,7 +302,9 @@
   :host ::ng-deep .mat-mdc-form-field .mat-mdc-select-value,
   :host ::ng-deep .mat-mdc-form-field .mat-mdc-select-arrow,
   :host ::ng-deep .mat-mdc-form-field .mat-mdc-form-field-prefix,
-  :host ::ng-deep .mat-mdc-form-field .mat-mdc-form-field-suffix {
+  :host ::ng-deep .mat-mdc-form-field .mat-mdc-form-field-suffix,
+  :host ::ng-deep .mat-mdc-form-field .mat-mdc-form-field-icon-prefix,
+  :host ::ng-deep .mat-mdc-form-field .mat-mdc-form-field-icon-suffix {
     color: var(--text-100) !important;
   }
 
@@ -326,6 +328,32 @@
 
   :host ::ng-deep .mat-mdc-form-field .mat-mdc-form-field-suffix {
     padding-right: 7px;
+  }
+
+  :host ::ng-deep .metric-field .mat-mdc-form-field-icon-suffix,
+  :host ::ng-deep .color-field .mat-mdc-form-field-icon-suffix {
+    display: inline-flex;
+    align-items: center;
+    align-self: center;
+    box-sizing: border-box;
+    height: 56px;
+    min-width: 44px;
+    padding: 0 12px 0 10px;
+    border-left: 1px solid rgba(111, 137, 158, 0.25);
+  }
+
+  .field-suffix-label {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 22px;
+    color: #9fe8c0 !important;
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: 0.08em;
+    line-height: 1;
+    text-align: center;
+    text-transform: uppercase;
   }
 
   :host ::ng-deep .mat-mdc-form-field .mat-datepicker-toggle {

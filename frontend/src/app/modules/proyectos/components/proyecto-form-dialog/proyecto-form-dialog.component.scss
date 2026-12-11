@@ -18,57 +18,45 @@
   }
 }
 
-.color-swatch {
-  display: inline-block;
-  width: 22px;
-  height: 22px;
-  margin-right: 8px;
-  border: 2px solid rgba(255, 255, 255, 0.72);
-  border-radius: 7px;
-  box-shadow: 0 0 0 1px rgba(8, 15, 23, 0.72), 0 4px 10px rgba(0, 0, 0, 0.22);
-}
-
 :host ::ng-deep .color-field .mat-mdc-form-field-infix {
   display: flex;
   align-items: center;
-  gap: 4px;
+  height: 56px;
+  min-height: 56px;
+  padding: 10px 0 !important;
 }
 
 :host ::ng-deep .color-field input[type='color'] {
-  width: 52px;
-  min-height: 32px;
-  margin-left: 1px;
+  flex: 0 0 38px;
+  width: 38px;
+  height: 36px;
+  min-height: 36px;
+  margin: 0;
   padding: 3px;
-  border: 1px solid rgba(154, 181, 195, 0.4);
-  border-radius: 8px;
+  border: 1px solid rgba(154, 181, 195, 0.52);
+  border-radius: 10px;
   background: rgba(7, 14, 20, 0.82);
   cursor: pointer;
 }
 
 :host ::ng-deep .color-field input[type='color']::-webkit-color-swatch-wrapper {
-  padding: 2px;
+  padding: 1px;
 }
 
 :host ::ng-deep .color-field input[type='color']::-webkit-color-swatch {
   border: 0;
-  border-radius: 5px;
+  border-radius: 6px;
 }
 
 .color-value {
+  display: inline-flex;
+  align-items: center;
+  white-space: nowrap;
   color: #b9f7d0 !important;
   font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
   font-size: 11px;
   letter-spacing: 0.04em;
-  text-transform: uppercase;
-}
-
-.field-suffix-label {
-  min-width: 22px;
-  color: #9fe8c0 !important;
-  font-size: 11px;
-  font-weight: 800;
-  letter-spacing: 0.08em;
-  text-align: center;
+  line-height: 1;
   text-transform: uppercase;
 }
 

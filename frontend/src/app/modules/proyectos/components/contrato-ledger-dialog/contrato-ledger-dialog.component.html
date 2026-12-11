@@ -1,16 +1,56 @@
-<h2 mat-dialog-title>Resumen {{ data.developerName }}</h2>
-<mat-dialog-content>
-  @if (data.paymentMode === 'Percentage') { <label>Año <input type="number" min="2000" max="2100" [(ngModel)]="year" /></label><button mat-button [disabled]="loading" (click)="load()">Consultar</button><p>Porcentaje sobre ingresos operativos registrados, incluidos pendientes y vencidos, por moneda.</p> }
-  @else { <p>Monto fijo: obligación y pagos acumulados de todo el acuerdo, sin repetir la deuda cada año.</p> }
-  @if (error) { <p role="alert">{{ error }}</p> }
-  @if (data.needsReview) { <p role="alert">Resumen parcial: confirma la moneda del acuerdo fijo y de los pagos históricos desde Editar / Revisar y vincular.</p> }
+<h2 mat-dialog-title class="dialog-title">Resumen {{ data.developerName }}</h2>
+<mat-dialog-content class="dialog-body">
+  @if (data.paymentMode === 'Percentage') {
+    <div class="ledger-query">
+      <label for="ledger-year">Año</label>
+      <input id="ledger-year" type="number" min="2000" max="2100" [(ngModel)]="year" [disabled]="loading" />
+      <button mat-button type="button" [disabled]="loading" (click)="load()">Consultar</button>
+    </div>
+    <p class="ledger-description">Porcentaje sobre ingresos operativos registrados, incluidos pendientes y vencidos, por moneda.</p>
+  } @else {
+    <p class="ledger-description">Monto fijo: obligación y pagos acumulados de todo el acuerdo, sin repetir la deuda cada año.</p>
+  }
+  @if (error) { <p class="ledger-alert" role="alert">{{ error }}</p> }
+  @if (data.needsReview) { <p class="ledger-alert" role="alert">Resumen parcial: confirma la moneda del acuerdo fijo y de los pagos históricos desde Editar / Revisar y vincular.</p> }
   @for (currency of data.currencies; track currency.currency) {
-    <h3>{{ currency.currency }}</h3>
-    <div class="totals-grid"><p>Obligación registrada: <strong>{{ currency.totalDue | currency:currency.currency:'code':'1.2-2' }}</strong></p><p>Cancelado: <strong>{{ currency.totalPaid | currency:currency.currency:'code':'1.2-2' }}</strong></p><p>Saldo: <strong>{{ currency.totalBalance | currency:currency.currency:'code':'1.2-2' }}</strong></p></div>
+    <section class="currency-section" [attr.aria-labelledby]="'ledger-currency-' + currency.currency">
+      <div class="currency-heading">
+        <h3 [id]="'ledger-currency-' + currency.currency">{{ currency.currency }}</h3>
+      </div>
+      <div class="totals-grid">
+        <article class="summary-pill">
+          <span class="label">Obligación registrada</span>
+          <strong>{{ currency.totalDue | currency:currency.currency:'code':'1.2-2' }}</strong>
+        </article>
+        <article class="summary-pill">
+          <span class="label">Cancelado</span>
+          <strong>{{ currency.totalPaid | currency:currency.currency:'code':'1.2-2' }}</strong>
+        </article>
+        <article class="summary-pill">
+          <span class="label">Saldo</span>
+          <strong>{{ currency.totalBalance | currency:currency.currency:'code':'1.2-2' }}</strong>
+        </article>
+      </div>
     @if (currency.totalDue === 0 && currency.totalPaid === 0) { <p>Sin obligación a pagar: no hay ingresos operativos registrados para este acuerdo en esta moneda.</p> }
-    <div style="overflow-x:auto"><table class="ledger-table"><thead><tr><th>Período</th><th>Base registrada</th><th>Obligación</th><th>Cancelado</th><th>Saldo</th></tr></thead><tbody>
-      @for (row of currency.months; track row.month) { <tr><td>{{ row.month }}/{{ row.year }}</td><td>{{ row.projectIncomeBase | currency:currency.currency:'code':'1.2-2' }}</td><td>{{ row.dueAmount | currency:currency.currency:'code':'1.2-2' }}</td><td>{{ row.paidAmount | currency:currency.currency:'code':'1.2-2' }}</td><td>{{ row.balance | currency:currency.currency:'code':'1.2-2' }}</td></tr> }
-    </tbody></table></div>
+      <div class="table-scroll">
+        <table class="ledger-table" [attr.aria-label]="'Detalle mensual ' + currency.currency">
+          <thead><tr><th>Período</th><th>Base registrada</th><th>Obligación</th><th>Cancelado</th><th>Saldo</th></tr></thead>
+          <tbody>
+            @for (row of currency.months; track row.month) {
+              <tr>
+                <td>{{ row.month }}/{{ row.year }}</td>
+                <td>{{ row.projectIncomeBase | currency:currency.currency:'code':'1.2-2' }}</td>
+                <td>{{ row.dueAmount | currency:currency.currency:'code':'1.2-2' }}</td>
+                <td>{{ row.paidAmount | currency:currency.currency:'code':'1.2-2' }}</td>
+                <td>{{ row.balance | currency:currency.currency:'code':'1.2-2' }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </section>
   }
 </mat-dialog-content>
-<mat-dialog-actions align="end"><button mat-flat-button mat-dialog-close>Cerrar</button></mat-dialog-actions>
+<mat-dialog-actions align="end" class="dialog-actions">
+  <button mat-flat-button color="primary" mat-dialog-close class="action-close">Cerrar</button>
+</mat-dialog-actions>
