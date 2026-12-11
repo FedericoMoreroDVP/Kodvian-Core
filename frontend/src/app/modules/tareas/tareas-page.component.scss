@@ -173,18 +173,18 @@ h2 {
 }
 
 :host ::ng-deep .mat-column-title {
-  min-width: 220px;
+  min-width: 190px;
 }
 
 :host ::ng-deep .mat-column-project,
 :host ::ng-deep .mat-column-developer {
-  min-width: 150px;
+  min-width: 130px;
 }
 
 :host ::ng-deep .mat-column-status,
 :host ::ng-deep .mat-column-priority,
 :host ::ng-deep .mat-column-dueDate {
-  min-width: 128px;
+  min-width: 110px;
 }
 
 :host ::ng-deep .mat-column-actions {
