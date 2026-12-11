@@ -1,7 +1,13 @@
-﻿<h2 mat-dialog-title class="dialog-title">Cambiar estado</h2>
+﻿<h2 mat-dialog-title class="dialog-title">
+  <span class="dialog-title-main">
+    <mat-icon aria-hidden="true">swap_vert</mat-icon>
+    <span>Cambiar estado</span>
+  </span>
+  <small>Actualizá la ubicación operativa de la tarea sin perder su historial.</small>
+</h2>
 <mat-dialog-content class="dialog-body">
   <div class="current-status">
-    <span>Estado actual</span>
+    <span><mat-icon aria-hidden="true">flag</mat-icon>Estado actual</span>
     <strong>{{ mostrarEstado(estadoControl.value) }}</strong>
   </div>
   <p class="description">Elegí el nuevo estado para actualizar la ubicación operativa de la tarea.</p>
@@ -18,6 +24,10 @@
   </mat-form-field>
 </mat-dialog-content>
 <mat-dialog-actions align="end" class="dialog-actions">
+  <span class="action-note">El cambio se aplicará al confirmar.</span>
   <button mat-button type="button" class="action-cancel" mat-dialog-close>Cancelar</button>
-  <button mat-flat-button color="primary" type="button" class="action-save" (click)="confirmar()">Guardar estado</button>
+  <button mat-flat-button color="primary" type="button" class="action-save" (click)="confirmar()">
+    <mat-icon aria-hidden="true">check</mat-icon>
+    Guardar estado
+  </button>
 </mat-dialog-actions>

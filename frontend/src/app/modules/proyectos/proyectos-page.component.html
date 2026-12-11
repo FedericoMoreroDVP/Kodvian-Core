@@ -67,7 +67,10 @@
         </mat-form-field>
 
         <div class="acciones-filtro">
-          <button mat-flat-button color="primary" type="submit" [disabled]="cargando || guardando">Filtrar</button>
+          <button mat-flat-button color="primary" type="submit" [disabled]="cargando || guardando">
+            <mat-icon>filter_alt</mat-icon>
+            Filtrar
+          </button>
           <button mat-button type="button" class="clear-action" (click)="limpiarFiltros()" [disabled]="cargando || guardando">
             <mat-icon>restart_alt</mat-icon>
             Limpiar
@@ -79,7 +82,10 @@
         <table mat-table [dataSource]="proyectos" class="tabla-proyectos">
           <ng-container matColumnDef="name">
             <th mat-header-cell *matHeaderCellDef>Nombre</th>
-            <td mat-cell *matCellDef="let row"><div class="project-name">{{ row.name }}</div></td>
+          <td mat-cell *matCellDef="let row">
+            <div class="project-name">{{ row.name }}</div>
+            <small class="row-caption">{{ row.isActive ? 'Proyecto activo' : 'Proyecto inactivo' }}</small>
+          </td>
           </ng-container>
 
           <ng-container matColumnDef="client">
@@ -89,7 +95,9 @@
 
           <ng-container matColumnDef="responsible">
             <th mat-header-cell *matHeaderCellDef>Analista</th>
-            <td mat-cell *matCellDef="let row">{{ row.responsibleName || 'Sin asignar' }}</td>
+            <td mat-cell *matCellDef="let row">
+              <span [class.muted-value]="!row.responsibleName">{{ row.responsibleName || 'Sin asignar' }}</span>
+            </td>
           </ng-container>
 
           <ng-container matColumnDef="status">

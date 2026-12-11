@@ -4,6 +4,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { MAT_DIALOG_DATA, MatDialogModule, MatDialogRef } from '@angular/material/dialog';
 import { MatButtonModule } from '@angular/material/button';
+import { MatIconModule } from '@angular/material/icon';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { Router } from '@angular/router';
 
@@ -15,7 +16,7 @@ import { ProyectosService } from '../../services/proyectos.service';
 @Component({
   selector: 'app-proyecto-detail-dialog',
   standalone: true,
-  imports: [CommonModule, FormsModule, CurrencyPipe, MatDialogModule, MatButtonModule],
+  imports: [CommonModule, FormsModule, CurrencyPipe, MatDialogModule, MatButtonModule, MatIconModule],
   templateUrl: './proyecto-detail-dialog.component.html',
   styleUrl: './proyecto-detail-dialog.component.scss'
 })

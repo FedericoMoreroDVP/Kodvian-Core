@@ -16,21 +16,32 @@
   justify-content: space-between;
   gap: 12px;
   margin-bottom: 12px;
-  padding: 10px 12px;
-  border: 1px solid var(--kd-border-subtle);
-  border-radius: 10px;
-  background: rgba(255, 255, 255, 0.025);
+  padding: 12px 13px;
+  border: 1px solid rgba(111, 137, 158, 0.36);
+  border-radius: 13px;
+  background: linear-gradient(135deg, rgba(25, 43, 55, 0.72), rgba(10, 19, 27, 0.78));
 
   span {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
     color: var(--kd-text-muted);
-    font-size: 11px;
+    font-size: 10px;
+    font-weight: 700;
     letter-spacing: 0.08em;
     text-transform: uppercase;
+
+    mat-icon {
+      width: 16px;
+      height: 16px;
+      color: #9fe8c0;
+      font-size: 16px;
+    }
   }
 
   strong {
     color: var(--kd-text-primary);
-    font-size: 13px;
+    font-size: 14px;
   }
 }
 

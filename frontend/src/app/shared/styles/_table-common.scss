@@ -3,7 +3,9 @@
     overflow: auto;
     border: 1px solid var(--kd-border-subtle);
     border-radius: var(--kd-radius-md);
-    background: linear-gradient(180deg, rgba(17, 26, 36, 0.92), rgba(13, 21, 30, 0.98));
+    background:
+      linear-gradient(180deg, rgba(20, 32, 44, 0.88), rgba(10, 17, 25, 0.98));
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.03);
   }
 }
 
@@ -63,6 +65,11 @@
       box-shadow: 0 0 0 1px var(--kd-brand-border) inset, 0 8px 20px rgba(0, 0, 0, 0.24);
       transform: translateY(-1px);
     }
+
+    &:focus-visible {
+      outline: none;
+      box-shadow: var(--kd-focus-ring), 0 8px 20px rgba(0, 0, 0, 0.24);
+    }
   }
 }
 
@@ -78,6 +85,16 @@
     font-weight: 600;
     letter-spacing: 0.4px;
     text-transform: uppercase;
+
+    &::before {
+      width: 5px;
+      height: 5px;
+      margin-right: 6px;
+      border-radius: 50%;
+      content: '';
+      background: currentColor;
+      box-shadow: 0 0 7px currentColor;
+    }
   }
 }
 
@@ -99,6 +116,8 @@
     text-transform: uppercase;
     letter-spacing: 0.8px;
     border-bottom-color: var(--line-600) !important;
+    padding-top: 13px;
+    padding-bottom: 13px;
   }
 
   :host ::ng-deep .mat-mdc-row {
@@ -110,10 +129,16 @@
     border-bottom-color: var(--line-600) !important;
     font-size: 13px;
     vertical-align: middle;
+    padding-top: 12px;
+    padding-bottom: 12px;
   }
 
   :host ::ng-deep .mat-mdc-row:hover {
     background: rgba(32, 47, 61, 0.72) !important;
+  }
+
+  :host ::ng-deep .mat-mdc-row:last-child .mat-mdc-cell {
+    border-bottom: 0 !important;
   }
 }
 

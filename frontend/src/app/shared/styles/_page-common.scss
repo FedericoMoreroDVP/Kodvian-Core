@@ -26,6 +26,20 @@
     gap: 8px;
   }
 
+  .filtros-row {
+    .mat-mdc-form-field {
+      min-width: 0;
+    }
+
+    .mat-mdc-form-field .mat-mdc-text-field-wrapper {
+      transition: box-shadow 150ms ease, background 150ms ease;
+    }
+
+    .mat-mdc-form-field:focus-within .mat-mdc-text-field-wrapper {
+      box-shadow: 0 0 0 3px rgba(32, 189, 106, 0.1);
+    }
+  }
+
   .sin-resultados {
     padding: 22px;
     text-align: center;

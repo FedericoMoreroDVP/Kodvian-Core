@@ -8,6 +8,7 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatDatepickerModule } from '@angular/material/datepicker';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
+import { MatIconModule } from '@angular/material/icon';
 import { MatSelectModule } from '@angular/material/select';
 import { MatSlideToggleModule } from '@angular/material/slide-toggle';
 
@@ -23,7 +24,7 @@ interface TareaFormData {
 @Component({
   selector: 'app-tarea-form-dialog',
   standalone: true,
-  imports: [TareaAttachmentsComponent, ReactiveFormsModule, MatDialogModule, MatButtonModule, MatFormFieldModule, MatDatepickerModule, MatInputModule, MatSelectModule, MatSlideToggleModule],
+  imports: [TareaAttachmentsComponent, ReactiveFormsModule, MatDialogModule, MatButtonModule, MatFormFieldModule, MatDatepickerModule, MatInputModule, MatIconModule, MatSelectModule, MatSlideToggleModule],
   templateUrl: './tarea-form-dialog.component.html',
   styleUrl: './tarea-form-dialog.component.scss'
 })

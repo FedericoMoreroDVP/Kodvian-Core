@@ -3,6 +3,7 @@ import { MAT_DIALOG_DATA, MatDialog, MatDialogModule } from '@angular/material/d
 import { MatButtonModule } from '@angular/material/button';
 import { MatPaginatorModule, PageEvent } from '@angular/material/paginator';
 import { MatSnackBar } from '@angular/material/snack-bar';
+import { MatIconModule } from '@angular/material/icon';
 
 import { TareaDetailDialogComponent } from '../tarea-detail-dialog/tarea-detail-dialog.component';
 import { EstadoTarea, TareaDetalle, TareaFiltros, TareaListado } from '../../models/tareas.models';
@@ -15,7 +16,7 @@ export interface TareaCompletedHistoryDialogData {
 @Component({
   selector: 'app-tarea-completed-history-dialog',
   standalone: true,
-  imports: [MatButtonModule, MatDialogModule, MatPaginatorModule],
+  imports: [MatButtonModule, MatDialogModule, MatPaginatorModule, MatIconModule],
   templateUrl: './tarea-completed-history-dialog.component.html',
   styleUrl: './tarea-completed-history-dialog.component.scss'
 })

@@ -18,10 +18,58 @@
   }
 }
 
-:host ::ng-deep .mat-mdc-form-field input[type='color'] {
-  min-height: 34px;
-  padding: 4px 6px;
+.color-swatch {
+  display: inline-block;
+  width: 22px;
+  height: 22px;
+  margin-right: 8px;
+  border: 2px solid rgba(255, 255, 255, 0.72);
+  border-radius: 7px;
+  box-shadow: 0 0 0 1px rgba(8, 15, 23, 0.72), 0 4px 10px rgba(0, 0, 0, 0.22);
+}
+
+:host ::ng-deep .color-field .mat-mdc-form-field-infix {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+:host ::ng-deep .color-field input[type='color'] {
+  width: 52px;
+  min-height: 32px;
+  margin-left: 1px;
+  padding: 3px;
+  border: 1px solid rgba(154, 181, 195, 0.4);
+  border-radius: 8px;
+  background: rgba(7, 14, 20, 0.82);
   cursor: pointer;
+}
+
+:host ::ng-deep .color-field input[type='color']::-webkit-color-swatch-wrapper {
+  padding: 2px;
+}
+
+:host ::ng-deep .color-field input[type='color']::-webkit-color-swatch {
+  border: 0;
+  border-radius: 5px;
+}
+
+.color-value {
+  color: #b9f7d0 !important;
+  font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+  font-size: 11px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.field-suffix-label {
+  min-width: 22px;
+  color: #9fe8c0 !important;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-align: center;
+  text-transform: uppercase;
 }
 
 :host ::ng-deep .mat-mdc-form-field input[type='number'] {

@@ -4,6 +4,7 @@ import { MAT_DIALOG_DATA, MatDialogModule, MatDialogRef } from '@angular/materia
 import { MatButtonModule } from '@angular/material/button';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatSelectModule } from '@angular/material/select';
+import { MatIconModule } from '@angular/material/icon';
 
 import { EstadoTarea } from '../../models/tareas.models';
 
@@ -14,8 +15,9 @@ interface TareaStatusDialogData {
 @Component({
   selector: 'app-tarea-status-dialog',
   standalone: true,
-  imports: [ReactiveFormsModule, MatDialogModule, MatButtonModule, MatFormFieldModule, MatSelectModule],
-  templateUrl: './tarea-status-dialog.component.html'
+  imports: [ReactiveFormsModule, MatDialogModule, MatButtonModule, MatFormFieldModule, MatSelectModule, MatIconModule],
+  templateUrl: './tarea-status-dialog.component.html',
+  styleUrl: './tarea-status-dialog.component.scss'
 })
 export class TareaStatusDialogComponent {
   readonly estados: { value: EstadoTarea; label: string }[] = [

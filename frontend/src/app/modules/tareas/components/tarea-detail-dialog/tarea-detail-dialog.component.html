@@ -1,5 +1,8 @@
 ﻿<h2 mat-dialog-title class="dialog-title">
-  <span>Detalle de tarea</span>
+  <span class="dialog-title-main">
+    <mat-icon aria-hidden="true">task_alt</mat-icon>
+    <span>Detalle de tarea</span>
+  </span>
   <small>{{ valor(tarea.title) }}</small>
 </h2>
 <mat-dialog-content class="dialog-body">
@@ -81,5 +84,9 @@
   <app-tarea-attachments [taskId]="tarea.id" [canWrite]="canWriteAttachments" (busyChange)="setBusy($event)" />
 </mat-dialog-content>
 <mat-dialog-actions align="end" class="dialog-actions">
-  <button mat-flat-button color="primary" class="action-close" mat-dialog-close [disabled]="busy">Cerrar</button>
+  <span class="action-note">Consultá el estado, esfuerzo y evidencias de la tarea.</span>
+  <button mat-flat-button color="primary" class="action-close" mat-dialog-close [disabled]="busy">
+    <mat-icon aria-hidden="true">close</mat-icon>
+    Cerrar
+  </button>
 </mat-dialog-actions>

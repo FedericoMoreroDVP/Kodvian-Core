@@ -2,6 +2,7 @@ import { DatePipe } from '@angular/common';
 import { HttpClient } from '@angular/common/http';
 import { Component, EventEmitter, Input, OnChanges, OnDestroy, Output, SimpleChanges, inject } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
+import { MatIconModule } from '@angular/material/icon';
 import { firstValueFrom } from 'rxjs';
 import { AuthSessionService } from '../../../../core/auth/auth-session.service';
 import { ApiResponse } from '../../models/tareas.models';
@@ -14,7 +15,7 @@ interface PendingFile { file: File; uploadId: string; error?: string; uploading:
 
 @Component({
   selector: 'app-tarea-attachments', standalone: true,
-  imports: [MatButtonModule, DatePipe],
+   imports: [MatButtonModule, MatIconModule, DatePipe],
   templateUrl: './tarea-attachments.component.html',
   styleUrl: './tarea-attachments.component.scss'
 })

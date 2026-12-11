@@ -1,4 +1,10 @@
-<h2 mat-dialog-title class="dialog-title">Histórico de tareas finalizadas</h2>
+<h2 mat-dialog-title class="dialog-title">
+  <span class="dialog-title-main">
+    <mat-icon aria-hidden="true">history</mat-icon>
+    <span>Histórico de tareas finalizadas</span>
+  </span>
+  <small>Revisá las tareas completadas que ya no aparecen en el tablero operativo.</small>
+</h2>
 <mat-dialog-content class="dialog-body">
   <p class="description">Consultá las tareas finalizadas que no se muestran en el tablero.</p>
   @if (loading) {
@@ -24,5 +30,9 @@
 </mat-dialog-content>
 <mat-paginator [length]="total" [pageSize]="pageSize" [pageIndex]="pageNumber - 1" [pageSizeOptions]="[10, 20, 50]" [disabled]="loading || !!detailLoadingId" (page)="changePage($event)"></mat-paginator>
 <mat-dialog-actions align="end" class="dialog-actions">
-  <button mat-button type="button" class="action-cancel" mat-dialog-close>Cerrar</button>
+  <span class="action-note">Seleccioná una tarea para abrir su detalle.</span>
+  <button mat-button type="button" class="action-cancel" mat-dialog-close>
+    <mat-icon aria-hidden="true">close</mat-icon>
+    Cerrar
+  </button>
 </mat-dialog-actions>

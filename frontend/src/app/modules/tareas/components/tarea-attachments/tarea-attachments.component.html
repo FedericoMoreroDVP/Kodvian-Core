@@ -2,16 +2,17 @@
   <div class="attachments-heading">
     <div>
       <p class="section-eyebrow">Evidencias</p>
-      <h3>Adjuntos y evidencias</h3>
+      <h3><span class="attachment-icon" aria-hidden="true"><mat-icon>attach_file</mat-icon></span>Adjuntos y evidencias</h3>
     </div>
     @if (attachments.length) { <span class="attachment-count">{{ attachments.length }}</span> }
   </div>
   @if (canWrite) {
     <div class="dropzone" [class.dragging]="dragging" tabindex="0"
       (dragover)="$event.preventDefault(); dragging = true" (dragleave)="dragging = false" (drop)="drop($event)">
+      <mat-icon class="dropzone-icon" aria-hidden="true">cloud_upload</mat-icon>
       <p><strong>Arrastrá archivos aquí</strong> o pegá una captura con Ctrl+V.</p>
       <input #fileInput type="file" hidden multiple [accept]="accept" (change)="select($event)" />
-      <button mat-stroked-button type="button" [disabled]="busy || disabled" (click)="fileInput.click()">Seleccionar archivos</button>
+      <button mat-stroked-button type="button" [disabled]="busy || disabled" (click)="fileInput.click()"><mat-icon>upload_file</mat-icon>Seleccionar archivos</button>
       <small>PNG, JPG, WebP, PDF, Word, Excel, TXT, CSV y ZIP · Máximo 10 MB por archivo.</small>
       @if (deferUploads) { <small>Los archivos pendientes se subirán al guardar la tarea.</small> }
     </div>
@@ -29,7 +30,7 @@
     </div>
   }
   @if (pending.length && taskId && !deferUploads) {
-    <button mat-stroked-button type="button" [disabled]="busy || disabled" (click)="retry()">Subir / reintentar pendientes</button>
+    <button mat-stroked-button type="button" [disabled]="busy || disabled" (click)="retry()"><mat-icon>refresh</mat-icon>Subir / reintentar pendientes</button>
   }
   @for (item of attachments; track item.id) {
     <div class="file-row">

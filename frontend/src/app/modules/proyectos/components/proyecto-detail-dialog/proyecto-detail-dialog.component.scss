@@ -31,9 +31,11 @@
 
 .detail-card {
   border: 1px solid var(--kd-border-subtle);
-  border-radius: 12px;
-  padding: 12px;
-  background: linear-gradient(180deg, rgba(17, 26, 36, 0.92), rgba(13, 21, 30, 0.98));
+  border-radius: 14px;
+  padding: 15px;
+  background:
+    linear-gradient(145deg, rgba(23, 39, 51, 0.88), rgba(11, 19, 28, 0.98));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.03);
 }
 
 .full-width {
@@ -53,11 +55,15 @@
   display: flex;
   flex-direction: column;
   gap: 4px;
-  margin-bottom: 10px;
+  margin-bottom: 12px;
+  padding-bottom: 9px;
+  border-bottom: 1px solid rgba(111, 137, 158, 0.16);
 }
 
 .detail-row:last-child {
   margin-bottom: 0;
+  padding-bottom: 0;
+  border-bottom: 0;
 }
 
 .detail-row.two-cols {
@@ -102,7 +108,8 @@
     display: block;
     height: 100%;
     border-radius: inherit;
-    background: linear-gradient(90deg, var(--kd-brand-600), var(--kd-brand-hover));
+    background: linear-gradient(90deg, #19a85d, #8ef0ba);
+    box-shadow: 0 0 10px rgba(32, 189, 106, 0.4);
   }
 }
 
@@ -201,6 +208,12 @@
     color: var(--kd-text-primary);
     padding: 0 10px;
     font-size: 13px;
+
+    &:focus {
+      outline: none;
+      border-color: var(--kd-brand-hover);
+      box-shadow: var(--kd-focus-ring);
+    }
   }
   small {
     color: var(--kd-text-muted);
@@ -231,7 +244,14 @@
 .action-close {
   min-height: 42px;
   padding-inline: 20px;
-  border-radius: 999px;
+  border-radius: 12px;
+
+  mat-icon {
+    width: 17px;
+    height: 17px;
+    margin-right: 5px;
+    font-size: 17px;
+  }
 }
 
 :host ::ng-deep .mat-mdc-dialog-content {

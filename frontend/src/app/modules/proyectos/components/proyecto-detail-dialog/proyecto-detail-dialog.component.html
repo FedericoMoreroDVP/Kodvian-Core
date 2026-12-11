@@ -1,5 +1,8 @@
 <h2 mat-dialog-title class="dialog-title">
-  <span>Detalle del proyecto</span>
+  <span class="dialog-title-main">
+    <mat-icon aria-hidden="true">folder_open</mat-icon>
+    <span>Detalle del proyecto</span>
+  </span>
   <small>{{ valor(proyecto.name) }}</small>
 </h2>
 <mat-dialog-content class="dialog-body">
@@ -100,6 +103,10 @@
   </div>
 </mat-dialog-content>
 <mat-dialog-actions align="end" class="dialog-actions">
+  <span class="action-note">Información operativa y documentación vinculada.</span>
   <button mat-stroked-button type="button" (click)="abrirAsistente()" [disabled]="guardandoEnlace">Preguntarle a la IA sobre este proyecto</button>
-  <button mat-flat-button color="primary" class="action-close" mat-dialog-close [disabled]="guardandoEnlace">Cerrar</button>
+  <button mat-flat-button color="primary" class="action-close" mat-dialog-close [disabled]="guardandoEnlace">
+    <mat-icon aria-hidden="true">close</mat-icon>
+    Cerrar
+  </button>
 </mat-dialog-actions>

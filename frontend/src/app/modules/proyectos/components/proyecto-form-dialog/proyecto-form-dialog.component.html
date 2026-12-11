@@ -1,7 +1,14 @@
-﻿<h2 mat-dialog-title class="dialog-title">{{ data.proyecto ? 'Editar proyecto' : 'Nuevo proyecto' }}</h2>
+﻿<h2 mat-dialog-title class="dialog-title">
+  <span class="dialog-title-main">
+    <mat-icon aria-hidden="true">{{ data.proyecto ? 'edit_note' : 'add_business' }}</mat-icon>
+    <span>{{ data.proyecto ? 'Editar proyecto' : 'Nuevo proyecto' }}</span>
+  </span>
+  <small>{{ data.proyecto ? 'Actualizá la información operativa y el seguimiento del proyecto.' : 'Completá los datos base para poner el proyecto en marcha.' }}</small>
+</h2>
 <mat-dialog-content class="dialog-body">
   <form id="project-form" [formGroup]="form" class="form-grid dialog-form" (ngSubmit)="guardar()" novalidate>
     <div class="form-section full-width">
+      <span class="section-marker" aria-hidden="true">01</span>
       <p class="section-eyebrow">Contexto del proyecto</p>
       <span class="section-divider"></span>
     </div>
@@ -13,6 +20,7 @@
           <mat-option [value]="cliente.id">{{ cliente.name }}</mat-option>
         }
       </mat-select>
+      <mat-hint>Vinculá el proyecto con un cliente activo.</mat-hint>
       @if (form.controls.clientId.hasError('required') && form.controls.clientId.touched) {
         <mat-error>El cliente es obligatorio</mat-error>
       }
@@ -21,6 +29,7 @@
     <mat-form-field appearance="outline">
       <mat-label>Nombre</mat-label>
       <input matInput formControlName="name" maxlength="200" autocomplete="off" />
+      <mat-hint>Usá un nombre breve y fácil de identificar.</mat-hint>
       @if (form.controls.name.hasError('required') && form.controls.name.touched) {
         <mat-error>El nombre del proyecto es obligatorio</mat-error>
       }
@@ -31,13 +40,15 @@
 
     <mat-form-field appearance="outline" class="full-width">
       <mat-label>Descripción</mat-label>
-      <textarea matInput rows="3" formControlName="description" maxlength="2000"></textarea>
+      <textarea matInput rows="3" formControlName="description" maxlength="2000" placeholder="Objetivo, alcance o notas clave del proyecto"></textarea>
+      <mat-hint>Opcional · hasta 2.000 caracteres.</mat-hint>
       @if (form.controls.description.hasError('maxlength')) {
         <mat-error>La descripción no puede superar los 2000 caracteres</mat-error>
       }
     </mat-form-field>
 
     <div class="form-section full-width">
+      <span class="section-marker" aria-hidden="true">02</span>
       <p class="section-eyebrow">Planificación y seguimiento</p>
       <span class="section-divider"></span>
     </div>
@@ -50,6 +61,7 @@
           <mat-option [value]="responsable.id">{{ responsable.name }}</mat-option>
         }
       </mat-select>
+      <mat-hint>La persona que coordina el seguimiento.</mat-hint>
     </mat-form-field>
 
     <mat-form-field appearance="outline">
@@ -59,6 +71,7 @@
           <mat-option [value]="estado.value">{{ estado.label }}</mat-option>
         }
       </mat-select>
+      <mat-hint>Define la etapa actual del proyecto.</mat-hint>
     </mat-form-field>
 
     <mat-form-field appearance="outline">
@@ -68,54 +81,63 @@
           <mat-option [value]="prioridad">{{ prioridad }}</mat-option>
         }
       </mat-select>
+      <mat-hint>Ayuda a ordenar la atención del equipo.</mat-hint>
     </mat-form-field>
 
-    <mat-form-field appearance="outline">
+    <mat-form-field appearance="outline" class="date-field">
       <mat-label>Fecha de inicio</mat-label>
-      <input matInput [matDatepicker]="startDatePicker" formControlName="startDate" />
+      <input matInput [matDatepicker]="startDatePicker" formControlName="startDate" placeholder="dd/mm/aaaa" />
       <mat-datepicker-toggle matIconSuffix [for]="startDatePicker"></mat-datepicker-toggle>
       <mat-datepicker #startDatePicker></mat-datepicker>
+      <mat-hint>Opcional</mat-hint>
     </mat-form-field>
 
-    <mat-form-field appearance="outline">
+    <mat-form-field appearance="outline" class="color-field">
       <mat-label>Color en agenda</mat-label>
+      <span matPrefix class="color-swatch" [style.backgroundColor]="form.controls.calendarColor.value" aria-hidden="true"></span>
       <input matInput type="color" formControlName="calendarColor" />
+      <span matSuffix class="color-value">{{ form.controls.calendarColor.value }}</span>
+      <mat-hint>Elegí un color para reconocerlo rápidamente.</mat-hint>
       @if (form.controls.calendarColor.hasError('pattern')) {
         <mat-error>Usa un color hexadecimal válido</mat-error>
       }
     </mat-form-field>
 
-    <mat-form-field appearance="outline">
+    <mat-form-field appearance="outline" class="date-field">
       <mat-label>Fecha de entrega estimada</mat-label>
-      <input matInput [matDatepicker]="estimatedDeliveryDatePicker" formControlName="estimatedDeliveryDate" />
+      <input matInput [matDatepicker]="estimatedDeliveryDatePicker" formControlName="estimatedDeliveryDate" placeholder="dd/mm/aaaa" />
       <mat-datepicker-toggle matIconSuffix [for]="estimatedDeliveryDatePicker"></mat-datepicker-toggle>
       <mat-datepicker #estimatedDeliveryDatePicker></mat-datepicker>
+      <mat-hint>Opcional</mat-hint>
       @if (form.hasError('invalidEstimatedDeliveryDate') && (intentoGuardar || form.controls.estimatedDeliveryDate.touched)) {
         <mat-error>La fecha estimada no puede ser anterior a la fecha de inicio</mat-error>
       }
     </mat-form-field>
 
-    <mat-form-field appearance="outline">
+    <mat-form-field appearance="outline" class="date-field">
       <mat-label>Fecha de cierre</mat-label>
-      <input matInput [matDatepicker]="closingDatePicker" formControlName="closingDate" />
+      <input matInput [matDatepicker]="closingDatePicker" formControlName="closingDate" placeholder="dd/mm/aaaa" />
       <mat-datepicker-toggle matIconSuffix [for]="closingDatePicker"></mat-datepicker-toggle>
       <mat-datepicker #closingDatePicker></mat-datepicker>
+      <mat-hint>Opcional</mat-hint>
       @if (form.hasError('invalidClosingDate') && (intentoGuardar || form.controls.closingDate.touched)) {
         <mat-error>La fecha de cierre no puede ser anterior a la fecha de inicio</mat-error>
       }
     </mat-form-field>
 
-    <mat-form-field appearance="outline">
+    <mat-form-field appearance="outline" class="metric-field">
       <mat-label>Presupuesto</mat-label>
       <input matInput type="number" min="0" step="0.01" formControlName="budget" />
+      <span matSuffix class="field-suffix-label">ARS</span>
       @if (form.controls.budget.hasError('min')) {
         <mat-error>El presupuesto no puede ser negativo</mat-error>
       }
     </mat-form-field>
 
-    <mat-form-field appearance="outline">
+    <mat-form-field appearance="outline" class="metric-field">
       <mat-label>Porcentaje de avance</mat-label>
       <input matInput type="number" min="0" max="100" step="1" formControlName="progressPercentage" />
+      <span matSuffix class="field-suffix-label">%</span>
       @if (form.controls.progressPercentage.hasError('min') || form.controls.progressPercentage.hasError('max')) {
         <mat-error>El avance debe estar entre 0 y 100</mat-error>
       }
@@ -125,11 +147,19 @@
     </mat-form-field>
 
     <div class="full-width toggle-row">
+      <div class="toggle-copy">
+        <span class="toggle-title">Proyecto activo</span>
+        <span class="toggle-description">Mantenelo visible para la operación y los filtros de seguimiento.</span>
+      </div>
       <mat-slide-toggle formControlName="isActive">Activo</mat-slide-toggle>
     </div>
   </form>
 </mat-dialog-content>
 <mat-dialog-actions align="end" class="dialog-actions">
+  <span class="action-note">Revisá los datos antes de guardar el proyecto.</span>
   <button mat-button mat-dialog-close class="action-cancel">Cancelar</button>
-  <button mat-flat-button color="primary" class="action-save" type="submit" form="project-form">Guardar proyecto</button>
+  <button mat-flat-button color="primary" class="action-save" type="submit" form="project-form">
+    <mat-icon aria-hidden="true">check</mat-icon>
+    Guardar proyecto
+  </button>
 </mat-dialog-actions>

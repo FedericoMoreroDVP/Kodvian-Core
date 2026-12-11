@@ -34,8 +34,9 @@
   }
 
   <form [formGroup]="filtrosForm" class="filtros-row" (ngSubmit)="aplicarFiltros()" aria-label="Filtros de tareas">
-    <mat-form-field appearance="outline">
+    <mat-form-field appearance="outline" class="search-field">
       <mat-label>Buscar por título</mat-label>
+      <mat-icon matPrefix>search</mat-icon>
       <input matInput formControlName="search" placeholder="Buscar tarea" />
     </mat-form-field>
 
@@ -79,22 +80,25 @@
       </mat-select>
     </mat-form-field>
 
-    <mat-form-field appearance="outline">
+    <mat-form-field appearance="outline" class="date-filter">
       <mat-label>Vencimiento desde</mat-label>
-      <input matInput [matDatepicker]="dueDateFromPicker" formControlName="dueDateFrom" />
+      <input matInput [matDatepicker]="dueDateFromPicker" formControlName="dueDateFrom" placeholder="dd/mm/aaaa" />
       <mat-datepicker-toggle matIconSuffix [for]="dueDateFromPicker"></mat-datepicker-toggle>
       <mat-datepicker #dueDateFromPicker></mat-datepicker>
     </mat-form-field>
 
-    <mat-form-field appearance="outline">
+    <mat-form-field appearance="outline" class="date-filter">
       <mat-label>Vencimiento hasta</mat-label>
-      <input matInput [matDatepicker]="dueDateToPicker" formControlName="dueDateTo" />
+      <input matInput [matDatepicker]="dueDateToPicker" formControlName="dueDateTo" placeholder="dd/mm/aaaa" />
       <mat-datepicker-toggle matIconSuffix [for]="dueDateToPicker"></mat-datepicker-toggle>
       <mat-datepicker #dueDateToPicker></mat-datepicker>
     </mat-form-field>
 
     <div class="acciones-filtro">
-      <button mat-flat-button color="primary" type="submit" [disabled]="cargando || !!movingId || !!deletingId">Filtrar</button>
+      <button mat-flat-button color="primary" type="submit" [disabled]="cargando || !!movingId || !!deletingId">
+        <mat-icon>filter_alt</mat-icon>
+        Filtrar
+      </button>
       <button mat-button type="button" (click)="limpiarFiltros()" [disabled]="cargando || !!movingId || !!deletingId">
         <mat-icon>restart_alt</mat-icon>
         Limpiar
@@ -109,7 +113,7 @@
           <th mat-header-cell *matHeaderCellDef>Título</th>
           <td mat-cell *matCellDef="let row">
             <div class="task-title">{{ row.title }}</div>
-            @if (!row.isActive) { <small class="inactive-label">Inactiva</small> }
+            <small class="row-caption">{{ row.isActive ? 'Tarea activa' : 'Tarea inactiva' }}</small>
           </td>
         </ng-container>
 
